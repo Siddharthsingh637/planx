@@ -1,0 +1,22 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: planx-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-planx}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-planx}
+      POSTGRES_DB: ${POSTGRES_DB:-planx}
+      TZ: ${DEFAULT_TIMEZONE:-Asia/Kolkata}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - planx_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-planx} -d ${POSTGRES_DB:-planx}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  planx_pgdata:

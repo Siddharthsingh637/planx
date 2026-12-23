@@ -1,0 +1,21 @@
+{
+  "name": "@planx/types",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "generate": "node scripts/generate.mjs",
+    "build": "tsc --noEmit",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@planx/config": "workspace:*",
+    "eslint": "^9.25.0",
+    "openapi-typescript": "^7.6.1",
+    "typescript": "^5.8.0"
+  }
+}
