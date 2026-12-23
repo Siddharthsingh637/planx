@@ -6,13 +6,13 @@
 - [x] `/login` — Mocked login (OAuth + validated email form)
 - [x] `/signup` — Mocked signup (OAuth + validated email form)
 - [x] `/onboarding` — Multi-step goal creation wizard
-- [ ] `/dashboard` — Today view (date, tasks, progress, streak, assistant entry)
-- [ ] `/plan` — Calendar/timeline (week & day views, task detail drawer)
-- [ ] `/assistant` — Full-screen text + voice assistant (`useSpeech`)
-- [ ] Floating assistant panel on app pages
-- [ ] `/settings` — Profile, timezone, theme, voice settings
+- [x] `/dashboard` — Today view (date, tasks, progress, streak, assistant entry)
+- [x] `/plan` — Calendar/timeline (week & day views, task detail drawer)
+- [x] `/assistant` — Full-screen text + voice assistant (`useSpeech`)
+- [x] Floating assistant panel on app pages
+- [x] `/settings` — Profile, timezone, theme, voice settings
 - [x] `/status` — Live `/health` check page
-- [ ] `not-found.tsx` — Custom 404 page
+- [x] `not-found.tsx` — Custom 404 page
 - [ ] Global states: dark/light mode, skeletons, empty states, error states, `prefers-reduced-motion`, 390px + 1440px browser check
 
 ---
@@ -29,14 +29,12 @@
 - Added `BrandMark`, `ThemeToggle`, and extended `useUIStore` with persisted theme, mocked auth flag, assistant drawer state, and voice state.
 
 ### In progress
-- Building the 10-section marketing landing page (`/`).
+- Browser verification across `1440px` and `390px` (light & dark mode), reduced-motion check, and final polish.
 
 ### Next
-- Auth & onboarding (`/login`, `/signup`, `/onboarding`)
-- App shell, `/dashboard`, `/plan`
-- Voice assistant UI (`useSpeech`, floating panel, `/assistant`)
-- `/settings`, empty/error/loading states, 404
-- Browser verification at `1440px` and `390px` (light & dark)
+- Complete browser visual checks and Lighthouse-equivalent checks on the running app.
+- Save verbatim RNGS reference files in `docs/reference/` when provided.
+- Begin MVP backend milestones after UI approval.
 
 ### Open issues
 - `docs/reference/design-rngs.md`, `docs/reference/rngs-clone-prompt.md`, and `docs/reference/rngs/` were not present in the repo; UI follows `docs/DESIGN_THEME.md`.

@@ -1,24 +1,24 @@
 # Graph Report - plan-x  (2026-12-24)
 
 ## Corpus Check
-- 85 files · ~18,124 words
+- 89 files · ~20,490 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 8 file(s) not represented in the graph (top: (none) 4, .example 1, .ini 1)
 
 ## Summary
-- 632 nodes · 918 edges · 47 communities (28 shown, 19 thin omitted)
+- 658 nodes · 1007 edges · 42 communities (26 shown, 16 thin omitted)
 - Extraction: 99% EXTRACTED · 1% INFERRED · 0% AMBIGUOUS · INFERRED: 9 edges (avg confidence: 0.93)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `dbcb2ebf`
+- Built from commit: `d9431a8f`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
 ## Community Hubs (Navigation)
 - env.py
 - PlanX — Backend Architecture
-- health-status.tsx
+- onboarding/page.tsx
 - ui/package.json
 - types/package.json
 - compilerOptions
@@ -33,7 +33,6 @@
 - PlanX — Design Theme
 - scripts
 - types/src/index.ts
-- get_settings
 - @radix-ui/react-tabs@^1.2.6
 - web/tsconfig.json
 - scripts
@@ -44,14 +43,11 @@
 - app/page.tsx
 - ui/src/index.ts
 - framer-motion@^15.0.3
-- GeminiProvider
 - postcss.config.mjs
 - .claude/CLAUDE.md
 - pnpm-workspace.yaml
 - planx-api
-- health.py
 - @radix-ui/react-switch@^1.4.6
-- database.py
 - class-variance-authority@^0.7.1
 - lenis
 - @radix-ui/react-accordion
@@ -61,43 +57,43 @@
 ## God Nodes (most connected - your core abstractions)
 1. `cn()` - 22 edges
 2. `compilerOptions` - 17 edges
-3. `lucide-react` - 13 edges
-4. `HomePage()` - 12 edges
-5. `PlanX — Backend Architecture` - 11 edges
-6. `next` - 11 edges
-7. `PlanX — Design Theme` - 10 edges
-8. `get_settings()` - 9 edges
-9. `compilerOptions` - 9 edges
-10. `LLMProvider` - 8 edges
+3. `lucide-react` - 16 edges
+4. `next` - 14 edges
+5. `useUIStore` - 13 edges
+6. `OnboardingPage()` - 12 edges
+7. `HomePage()` - 12 edges
+8. `PlanX — Backend Architecture` - 11 edges
+9. `addDays()` - 10 edges
+10. `BrandMark()` - 10 edges
 
 ## Surprising Connections (you probably didn't know these)
-- `Done` --references--> `GeminiProvider`  [INFERRED]
-  docs/PROGRESS.md → apps/api/app/providers/gemini.py
-- `Module Structure` --references--> `GeminiProvider`  [INFERRED]
-  docs/BACKEND_ARCHITECTURE.md → apps/api/app/providers/gemini.py
 - `Assistant Design (Typed User-Scoped Tools)` --references--> `LLMProvider`  [INFERRED]
   docs/BACKEND_ARCHITECTURE.md → apps/api/app/providers/llm.py
 - `MVP Scope` --references--> `LLMProvider`  [INFERRED]
   docs/PRD.md → apps/api/app/providers/llm.py
+- `Done` --references--> `GeminiProvider`  [INFERRED]
+  docs/PROGRESS.md → apps/api/app/providers/gemini.py
 - `Done` --references--> `LLMProvider`  [INFERRED]
   docs/PROGRESS.md → apps/api/app/providers/llm.py
+- `Module Structure` --references--> `LLMProvider`  [INFERRED]
+  docs/BACKEND_ARCHITECTURE.md → apps/api/app/providers/llm.py
 
 ## Import Cycles
 - None detected.
 
-## Communities (47 total, 19 thin omitted)
+## Communities (42 total, 16 thin omitted)
 
 ### Community 0 - "env.py"
-Cohesion: 0.19
-Nodes (4): do_run_migrations(), run_async_migrations(), run_migrations_offline(), run_migrations_online()
+Cohesion: 0.05
+Nodes (11): do_run_migrations(), run_async_migrations(), run_migrations_offline(), run_migrations_online(), get_health(), HealthResponse, get_settings(), Settings (+3 more)
 
 ### Community 1 - "PlanX — Backend Architecture"
 Cohesion: 0.05
-Nodes (32): LLMProvider, AI Token Budgets & Caching, Assistant Design (Typed User-Scoped Tools), Authentication Flow (OAuth 2.0 + Secure Sessions), Database Schema Draft, Layering Rule (`router > service > repository`), Module Structure, Overview (+24 more)
+Nodes (35): GeminiProvider, LLMProvider, LLMResponse, LLMUsage, AI Token Budgets & Caching, Assistant Design (Typed User-Scoped Tools), Authentication Flow (OAuth 2.0 + Secure Sessions), Database Schema Draft (+27 more)
 
-### Community 2 - "health-status.tsx"
-Cohesion: 0.14
-Nodes (15): geistMono, geistSans, metadata, RootLayout(), metadata, StatusPage(), HealthStatus(), Providers() (+7 more)
+### Community 2 - "onboarding/page.tsx"
+Cohesion: 0.07
+Nodes (30): nextConfig, geistMono, geistSans, metadata, RootLayout(), LoginPage(), GOAL_TYPES, OnboardingPage() (+22 more)
 
 ### Community 3 - "ui/package.json"
 Cohesion: 0.07
@@ -153,11 +149,7 @@ Nodes (11): name, private, scripts, build, dev, format, lint, openapi (+3 more)
 
 ### Community 16 - "types/src/index.ts"
 Cohesion: 0.07
-Nodes (42): APP_SNAPSHOT_KEY, dataClient, readSnapshot(), addDays(), DEFAULT_TIMEZONE, formatDisplayDate(), formatDuration(), formatShortWeekday() (+34 more)
-
-### Community 17 - "get_settings"
-Cohesion: 0.21
-Nodes (3): get_settings(), Settings, create_app()
+Nodes (44): TONE_MAP, APP_SNAPSHOT_KEY, dataClient, readSnapshot(), addDays(), DEFAULT_TIMEZONE, formatDisplayDate(), formatDuration() (+36 more)
 
 ### Community 19 - "web/tsconfig.json"
 Cohesion: 0.25
@@ -184,16 +176,12 @@ Cohesion: 0.40
 Nodes (4): exclude, extends, include, @planx/config/tsconfig/react-library.json
 
 ### Community 25 - "app/page.tsx"
-Cohesion: 0.08
-Nodes (29): nextConfig, HomePage(), BrandMark(), DarkFooter(), ACCENT_HEX, DraggableGallerySection(), FAQ_ITEMS, FaqSection() (+21 more)
+Cohesion: 0.09
+Nodes (20): HomePage(), ACCENT_HEX, DraggableGallerySection(), FAQ_ITEMS, FaqSection(), FeaturedPlansSection(), FEATURES, FeaturesGridSection() (+12 more)
 
 ### Community 30 - "ui/src/index.ts"
 Cohesion: 0.16
 Nodes (20): Badge(), BadgeProps, badgeVariants, Button(), ButtonProps, buttonVariants, Card(), CardTile() (+12 more)
-
-### Community 32 - "GeminiProvider"
-Cohesion: 0.25
-Nodes (3): GeminiProvider, LLMResponse, LLMUsage
 
 ### Community 41 - "class-variance-authority@^0.7.1"
 Cohesion: 0.33
@@ -201,23 +189,23 @@ Nodes (4): class-variance-authority@^0.7.1, tailwind-merge@^3.2.0, class-varianc
 
 ## Knowledge Gaps
 - **4 isolated node(s):** `@planx/config/tsconfig/nextjs.json`, `@planx/config/tsconfig/base.json`, `@planx/config/tsconfig/react-library.json`, `planx-api`
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 302 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
-- **19 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 315 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **16 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `lucide-react` connect `app/page.tsx` to `health-status.tsx`, `dependencies`, `devDependencies`?**
-  _High betweenness centrality (0.025) - this node is a cross-community bridge._
+- **Why does `lucide-react` connect `onboarding/page.tsx` to `types/src/index.ts`, `app/page.tsx`, `dependencies`, `devDependencies`?**
+  _High betweenness centrality (0.026) - this node is a cross-community bridge._
 - **What connects `@planx/config/tsconfig/nextjs.json`, `@planx/config/tsconfig/base.json`, `@planx/config/tsconfig/react-library.json` to the rest of the system?**
   _4 weakly-connected nodes found - possible documentation gaps or missing edges._
+- **Should `env.py` be split into smaller, more focused modules?**
+  _Cohesion score 0.054693877551020405 - nodes in this community are weakly interconnected._
+- **Why does `next` connect `onboarding/page.tsx` to `types/src/index.ts`, `app/page.tsx`, `dependencies`, `devDependencies`?**
+  _High betweenness centrality (0.024) - this node is a cross-community bridge._
 - **Should `PlanX — Backend Architecture` be split into smaller, more focused modules?**
-  _Cohesion score 0.05263157894736842 - nodes in this community are weakly interconnected._
-- **Why does `next` connect `app/page.tsx` to `health-status.tsx`, `dependencies`, `devDependencies`?**
-  _High betweenness centrality (0.021) - this node is a cross-community bridge._
-- **Should `health-status.tsx` be split into smaller, more focused modules?**
-  _Cohesion score 0.1383399209486166 - nodes in this community are weakly interconnected._
-- **Why does `@tanstack/react-query` connect `dependencies` to `types/src/index.ts`, `health-status.tsx`, `devDependencies`?**
-  _High betweenness centrality (0.013) - this node is a cross-community bridge._
-- **Should `ui/package.json` be split into smaller, more focused modules?**
-  _Cohesion score 0.07207207207207207 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.045068027210884355 - nodes in this community are weakly interconnected._
+- **Why does `LLMProvider` connect `PlanX — Backend Architecture` to `env.py`?**
+  _High betweenness centrality (0.012) - this node is a cross-community bridge._
+- **Should `onboarding/page.tsx` be split into smaller, more focused modules?**
+  _Cohesion score 0.06554019457245264 - nodes in this community are weakly interconnected._

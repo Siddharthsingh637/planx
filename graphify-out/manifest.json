@@ -354,9 +354,9 @@
     "semantic_hash": ""
   },
   "docs/PROGRESS.md": {
-    "mtime": 1798052441.7748158,
-    "seen": 1798052495.10932,
-    "ast_hash": "620a5daaad99ed22e5b0132536536b83",
+    "mtime": 1798052527.9075017,
+    "seen": 1798052594.683614,
+    "ast_hash": "cc9c92f27d386a4f7fdd462d5ed370fc",
     "semantic_hash": ""
   },
   "apps/web/src/app/status/page.tsx": {
@@ -507,6 +507,30 @@
     "mtime": 1798052432.7819066,
     "seen": 1798052495.109277,
     "ast_hash": "88afc91f48fe98797173de716a685488",
+    "semantic_hash": ""
+  },
+  "apps/web/src/app/login/page.tsx": {
+    "mtime": 1798052524.1340523,
+    "seen": 1798052594.683553,
+    "ast_hash": "971297fe5c152aca328355a2fea15ddd",
+    "semantic_hash": ""
+  },
+  "apps/web/src/app/onboarding/page.tsx": {
+    "mtime": 1798052524.1515403,
+    "seen": 1798052594.6835551,
+    "ast_hash": "f9ed6e9cd657ced6ac4641a5337bb910",
+    "semantic_hash": ""
+  },
+  "apps/web/src/app/signup/page.tsx": {
+    "mtime": 1798052524.1429396,
+    "seen": 1798052594.683557,
+    "ast_hash": "08eeba7fcf80d59cb06639dce5da98ad",
+    "semantic_hash": ""
+  },
+  "apps/web/src/components/auth/auth-shell.tsx": {
+    "mtime": 1798052524.1256711,
+    "seen": 1798052594.683559,
+    "ast_hash": "0141a659fdfee0e468a88feb11d1e143",
     "semantic_hash": ""
   },
   "pnpm-lock.yaml": {
