@@ -15,8 +15,12 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "PlanX — System Status",
-  description: "AI-powered study and goal planner (setup verification).",
+  title: {
+    default: "PlanX — AI Study & Goal Planner",
+    template: "%s — PlanX",
+  },
+  description:
+    "Build structured day-wise study plans with AI, track daily progress, reschedule flexibly, and talk to your PlanX voice assistant.",
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
@@ -26,7 +30,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       suppressHydrationWarning
       className={`${geistSans.variable} ${geistMono.variable}`}
     >
-      <body className="min-h-screen bg-[var(--bg-primary)] text-[var(--fg-primary)] font-sans antialiased">
+      <body className="min-h-screen bg-[var(--bg-primary)] text-[var(--fg-primary)] font-sans antialiased selection:bg-[var(--accent-yellow)] selection:text-black">
         <Providers>{children}</Providers>
       </body>
     </html>

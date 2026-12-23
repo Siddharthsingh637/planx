@@ -18,6 +18,11 @@ export function Providers({ children }: { children: ReactNode }) {
   );
 
   const theme = useUIStore((state) => state.theme);
+  const hydrate = useUIStore((state) => state.hydrate);
+
+  useEffect(() => {
+    hydrate();
+  }, [hydrate]);
 
   useEffect(() => {
     const root = document.documentElement;
