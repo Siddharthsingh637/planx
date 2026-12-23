@@ -2,7 +2,7 @@
 
 ## UI Pages Checklist
 
-- [ ] `/` — Marketing landing page (10 sections)
+- [x] `/` — Marketing landing page (10 sections)
 - [ ] `/login` — Mocked login (OAuth + validated email form)
 - [ ] `/signup` — Mocked signup (OAuth + validated email form)
 - [ ] `/onboarding` — Multi-step goal creation wizard
