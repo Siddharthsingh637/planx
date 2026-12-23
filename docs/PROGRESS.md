@@ -3,9 +3,9 @@
 ## UI Pages Checklist
 
 - [x] `/` — Marketing landing page (10 sections)
-- [ ] `/login` — Mocked login (OAuth + validated email form)
-- [ ] `/signup` — Mocked signup (OAuth + validated email form)
-- [ ] `/onboarding` — Multi-step goal creation wizard
+- [x] `/login` — Mocked login (OAuth + validated email form)
+- [x] `/signup` — Mocked signup (OAuth + validated email form)
+- [x] `/onboarding` — Multi-step goal creation wizard
 - [ ] `/dashboard` — Today view (date, tasks, progress, streak, assistant entry)
 - [ ] `/plan` — Calendar/timeline (week & day views, task detail drawer)
 - [ ] `/assistant` — Full-screen text + voice assistant (`useSpeech`)
