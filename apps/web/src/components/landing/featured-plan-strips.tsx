@@ -109,7 +109,8 @@ export function FeaturedPlanStrips() {
         </p>
         <h2
           id="featured-plans-title"
-          className="mt-4 max-w-4xl font-sans text-[var(--text-statement)] font-bold uppercase leading-[0.96] tracking-[-0.04em] text-[var(--scene-ink)]"
+          className="mt-4 max-w-4xl font-sans font-bold uppercase leading-[0.95] tracking-[-0.04em] text-[var(--scene-ink)]"
+          style={{ fontSize: "var(--text-statement)" }}
         >
           Blueprints engineered for daily execution.
         </h2>

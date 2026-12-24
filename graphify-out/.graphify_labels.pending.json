@@ -30,7 +30,7 @@
   "28": "providers/__init__.py",
   "29": "tests/__init__.py",
   "30": "ui/src/index.ts",
-  "31": "@planx/types@workspace:*",
+  "31": "InertiaGallery",
   "32": "clsx@^2.1.1",
   "33": "postcss.config.mjs",
   "34": ".claude/CLAUDE.md",
@@ -38,10 +38,10 @@
   "36": "api/__init__.py",
   "37": "planx-api",
   "38": "@planx/ui@workspace:*",
-  "39": "layout.tsx",
+  "39": "@radix-ui/react-dialog",
   "40": "Reference Analysis — Visual Grammar & Motion Mapping",
   "41": "2026-12-24 — Rebuild Start: Reference Analysis & Token System",
-  "42": "framer-motion",
-  "44": "@radix-ui/react-switch",
+  "42": "@planx/types@workspace:*",
+  "44": "@radix-ui/react-accordion@^1.3.6",
   "45": "@radix-ui/react-tabs"
 }

@@ -114,7 +114,8 @@ export function StatementAndFacts() {
 
         <h2
           data-statement-block
-          className="mx-auto mt-7 max-w-[18ch] text-center font-sans text-[var(--text-statement)] font-bold uppercase leading-[0.98] tracking-[-0.04em] text-[var(--scene-ink)] md:max-w-[20ch]"
+          className="mx-auto mt-7 max-w-[20ch] text-center font-sans font-bold uppercase leading-[0.96] tracking-[-0.04em] text-[var(--scene-ink)] md:max-w-[21ch]"
+          style={{ fontSize: "var(--text-statement)" }}
         >
           {STATEMENT_PARTS.map((part, idx) =>
             part.underline ? (

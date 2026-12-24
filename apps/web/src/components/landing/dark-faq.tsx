@@ -89,7 +89,8 @@ export function DarkFaqSection({
           </p>
           <h2
             id="faq-title"
-            className="mt-4 max-w-3xl font-sans text-[var(--text-statement)] font-bold uppercase leading-[0.95] tracking-[-0.04em]"
+            className="mt-4 max-w-4xl font-sans font-bold uppercase leading-[0.94] tracking-[-0.04em]"
+            style={{ fontSize: "var(--text-statement)" }}
           >
             Built transparently. No hype, no fake stats.
           </h2>

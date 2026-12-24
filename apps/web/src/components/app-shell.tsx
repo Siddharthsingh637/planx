@@ -106,15 +106,9 @@ export function AppShell({
           >
             <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" fill="none">
               <path
-                d="M3 3h6.5a3 3 0 0 1 0 6H3V3Z"
+                d="M3.5 3.5 12.5 12.5M12.5 3.5 3.5 12.5"
                 stroke="currentColor"
-                strokeWidth="2.1"
-                strokeLinejoin="round"
-              />
-              <path
-                d="M3 9v4M9.5 9 13 13"
-                stroke="currentColor"
-                strokeWidth="2.1"
+                strokeWidth="2.4"
                 strokeLinecap="round"
               />
             </svg>

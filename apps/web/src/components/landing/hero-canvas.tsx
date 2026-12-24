@@ -88,7 +88,7 @@ export function HeroCanvas() {
       <div className="my-auto py-8 md:py-10">
         <h1
           id="hero-title"
-          className="mx-auto max-w-[1380px] text-center font-sans text-[clamp(44px,11.8vw,68px)] font-bold uppercase leading-[0.88] tracking-[-0.05em] text-[var(--scene-ink)] sm:text-[min(8.85417vw,15.5svh)] sm:leading-[0.85]"
+          className="isolate mx-auto max-w-[1380px] text-center font-sans text-[clamp(44px,11.8vw,68px)] font-bold uppercase leading-[0.88] tracking-[-0.05em] text-[var(--scene-ink)] sm:text-[min(8.85417vw,15.5svh)] sm:leading-[0.85]"
         >
           <span className="block">
             <SplitWord word="TURN" />{" "}
@@ -97,23 +97,24 @@ export function HeroCanvas() {
           <span className="block">
             <SplitWord word="INTO" />{" "}
             <span className="relative inline-block px-[0.06em]">
-              <SplitWord word="DAILY" />
+              <span className="relative z-10">
+                <SplitWord word="DAILY" />
+              </span>
               {/* Original hand-drawn PlanX SVG brush-stroke marker highlight */}
               <svg
                 aria-hidden="true"
                 viewBox="0 0 420 52"
                 fill="none"
                 preserveAspectRatio="none"
-                className="pointer-events-none absolute -bottom-[0.04em] left-0 -z-10 h-[0.22em] w-full overflow-visible"
+                className="pointer-events-none absolute -bottom-[0.06em] left-0 z-0 h-[0.22em] w-full overflow-visible"
               >
                 <path
                   ref={brushRef}
-                  d="M6 34C74 19 162 12 248 16C312 19 368 15 414 23"
+                  d="M6 34C74 17 168 10 256 15C318 19 370 13 414 23"
                   stroke="var(--accent-blue)"
                   strokeWidth="22"
                   strokeLinecap="round"
                   strokeLinejoin="round"
-                  vectorEffect="non-scaling-stroke"
                 />
               </svg>
             </span>

@@ -1,19 +1,14 @@
 # Graph Report - plan-x  (2026-12-24)
 
 ## Corpus Check
-- 101 files · ~29,496 words
+- 101 files · ~30,163 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 8 file(s) not represented in the graph (top: (none) 4, .example 1, .ini 1)
 
 ## Summary
-- 722 nodes · 1263 edges · 45 communities (30 shown, 15 thin omitted)
+- 724 nodes · 1260 edges · 45 communities (30 shown, 15 thin omitted)
 - Extraction: 99% EXTRACTED · 1% INFERRED · 0% AMBIGUOUS · INFERRED: 7 edges (avg confidence: 0.92)
 - Token cost: 0 input · 0 output
-
-## Graph Freshness
-- Built from commit: `bf55ed2e`
-- Run `git rev-parse HEAD` and compare to check if the graph is stale.
-- Run `graphify update .` after code changes (no API cost).
 
 ## Community Hubs (Navigation)
 - env.py
@@ -43,30 +38,30 @@
 - ui/tsconfig.json
 - ref_react
 - ui/src/index.ts
-- @planx/types@workspace:*
+- InertiaGallery
 - clsx@^2.1.1
 - postcss.config.mjs
 - .claude/CLAUDE.md
 - pnpm-workspace.yaml
 - planx-api
 - @planx/ui@workspace:*
-- layout.tsx
+- @radix-ui/react-dialog
 - Reference Analysis — Visual Grammar & Motion Mapping
 - 2026-12-24 — Rebuild Start: Reference Analysis & Token System
-- framer-motion
-- @radix-ui/react-switch
+- @planx/types@workspace:*
+- @radix-ui/react-accordion@^1.3.6
 - @radix-ui/react-tabs
 
 ## God Nodes (most connected - your core abstractions)
 1. `cn()` - 26 edges
 2. `useUIStore` - 25 edges
-3. `lucide-react` - 21 edges
-4. `PlanPage()` - 20 edges
-5. `next` - 19 edges
-6. `DashboardPage()` - 17 edges
-7. `compilerOptions` - 17 edges
-8. `AssistantConsole()` - 15 edges
-9. `MagneticButton()` - 14 edges
+3. `MagneticButton()` - 22 edges
+4. `lucide-react` - 21 edges
+5. `PlanPage()` - 20 edges
+6. `DashboardPage()` - 19 edges
+7. `next` - 19 edges
+8. `AssistantConsole()` - 18 edges
+9. `compilerOptions` - 17 edges
 10. `addDays()` - 14 edges
 
 ## Surprising Connections (you probably didn't know these)
@@ -78,8 +73,8 @@
   docs/BACKEND_ARCHITECTURE.md → apps/api/app/providers/gemini.py
 - `Module Structure` --references--> `LLMProvider`  [INFERRED]
   docs/BACKEND_ARCHITECTURE.md → apps/api/app/providers/llm.py
-- `AssistantOrb()` --calls--> `cn()`  [EXTRACTED]
-  apps/web/src/components/assistant/assistant-orb.tsx → packages/ui/src/cn.ts
+- `BrandMark()` --calls--> `cn()`  [EXTRACTED]
+  apps/web/src/components/brand-mark.tsx → packages/ui/src/cn.ts
 
 ## Import Cycles
 - None detected.
@@ -95,8 +90,8 @@ Cohesion: 0.06
 Nodes (25): GeminiProvider, LLMProvider, LLMResponse, LLMUsage, AI Token Budgets & Caching, Assistant Design (Typed User-Scoped Tools), Authentication Flow (OAuth 2.0 + Secure Sessions), Database Schema Draft (+17 more)
 
 ### Community 2 - "plan/page.tsx"
-Cohesion: 0.06
-Nodes (47): nextConfig, AssistantPage(), DashboardPage(), TaskRow(), LoginPage(), NotFound(), GOAL_TYPES, OnboardingPage() (+39 more)
+Cohesion: 0.05
+Nodes (38): AssistantPage(), geistMono, geistSans, metadata, RootLayout(), LoginPage(), NotFound(), GOAL_TYPES (+30 more)
 
 ### Community 3 - "ui/package.json"
 Cohesion: 0.07
@@ -136,7 +131,7 @@ Nodes (17): dependsOn, outputs, cache, persistent, cache, dependsOn, $schema, ta
 
 ### Community 12 - "dependencies"
 Cohesion: 0.12
-Nodes (17): dependencies, class-variance-authority@^0.7.1, gsap@^3.15.1, lenis@^1.3.32, lucide-react@^0.503.0, next@^15.5.0, @radix-ui/react-dialog@^1.3.6, react-dom@^19.1.0 (+9 more)
+Nodes (17): dependencies, class-variance-authority@^0.7.1, framer-motion@^15.0.3, gsap@^3.15.1, lenis@^1.3.32, lucide-react@^0.503.0, next@^15.5.0, react-dom@^19.1.0 (+9 more)
 
 ### Community 13 - "devDependencies"
 Cohesion: 0.12
@@ -151,8 +146,8 @@ Cohesion: 0.17
 Nodes (11): name, private, scripts, build, dev, format, lint, openapi (+3 more)
 
 ### Community 16 - "types/src/index.ts"
-Cohesion: 0.09
-Nodes (40): dataClient, readSnapshot(), addDays(), getIsoWeekday(), getTodayDateString(), getWeekDates(), findBestMatchingTask(), MockAssistantResult (+32 more)
+Cohesion: 0.07
+Nodes (55): CheckStrokeButton(), DashboardPage(), ProgressRing(), PlanPage(), DashboardSkeleton(), EmptyState(), ErrorState(), APP_SNAPSHOT_KEY (+47 more)
 
 ### Community 18 - "use-speech.ts"
 Cohesion: 0.20
@@ -183,48 +178,48 @@ Cohesion: 0.40
 Nodes (4): exclude, extends, include, @planx/config/tsconfig/react-library.json
 
 ### Community 25 - "ref_react"
-Cohesion: 0.07
-Nodes (38): HomePage(), AssistantOrb(), STATE_ACCENT, STATE_LABEL, DarkFaqSection(), FAQ_CARDS, FEATURED_ROWS, FeaturedPlanStrips() (+30 more)
+Cohesion: 0.10
+Nodes (30): nextConfig, HomePage(), DarkFaqSection(), FAQ_CARDS, FEATURED_ROWS, FeaturedPlanStrips(), FeaturedRow, FloatingPillNav() (+22 more)
 
 ### Community 30 - "ui/src/index.ts"
 Cohesion: 0.12
 Nodes (25): metadata, StatusPage(), HealthStatus(), fetchHealth(), HealthResponse, Badge(), BadgeProps, badgeVariants (+17 more)
 
-### Community 39 - "layout.tsx"
-Cohesion: 0.32
-Nodes (5): geistMono, geistSans, metadata, RootLayout(), Providers()
+### Community 31 - "InertiaGallery"
+Cohesion: 0.42
+Nodes (8): InertiaGallery(), applyTransform(), clampX(), onKeyDown(), onPointerMove(), onPointerUp(), startCoast(), step()
+
+### Community 39 - "@radix-ui/react-dialog"
+Cohesion: 0.33
+Nodes (4): @radix-ui/react-dialog@^1.3.6, @radix-ui/react-switch@^1.4.6, @radix-ui/react-dialog, @radix-ui/react-switch
 
 ### Community 40 - "Reference Analysis — Visual Grammar & Motion Mapping"
 Cohesion: 0.29
 Nodes (6): 1. Measured Type Scale, 2. Spacing, Radii & Grid, 3. Color & Scene Inversion System, 4. Motion Curves & Key Mechanics, 5. Section-by-Section Mapping to PlanX, Reference Analysis — Visual Grammar & Motion Mapping
 
 ### Community 41 - "2026-12-24 — Rebuild Start: Reference Analysis & Token System"
-Cohesion: 0.33
-Nodes (5): 2026-12-24 — Rebuild Start: Reference Analysis & Token System, Decisions, Done, PlanX — Progress Log, Rebuild Checklist (Reference-Calibrated)
-
-### Community 44 - "@radix-ui/react-switch"
-Cohesion: 0.33
-Nodes (4): @radix-ui/react-accordion@^1.3.6, @radix-ui/react-switch@^1.4.6, @radix-ui/react-accordion, @radix-ui/react-switch
+Cohesion: 0.25
+Nodes (7): 2026-12-24 — Rebuild Start: Reference Analysis & Token System, 2026-12-24 — Visual Polish & Playwright Verification Pass, Decisions, Done, Done, PlanX — Progress Log, Rebuild Checklist (Reference-Calibrated)
 
 ## Knowledge Gaps
 - **4 isolated node(s):** `@planx/config/tsconfig/nextjs.json`, `@planx/config/tsconfig/base.json`, `@planx/config/tsconfig/react-library.json`, `planx-api`
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 335 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 338 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
 - **15 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `lucide-react` connect `plan/page.tsx` to `ref_react`, `dependencies`, `devDependencies`, `ui/src/index.ts`?**
-  _High betweenness centrality (0.028) - this node is a cross-community bridge._
+- **Why does `lucide-react` connect `ref_react` to `plan/page.tsx`, `dependencies`, `devDependencies`, `types/src/index.ts`, `ui/src/index.ts`?**
+  _High betweenness centrality (0.027) - this node is a cross-community bridge._
 - **What connects `@planx/config/tsconfig/nextjs.json`, `@planx/config/tsconfig/base.json`, `@planx/config/tsconfig/react-library.json` to the rest of the system?**
   _4 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `env.py` be split into smaller, more focused modules?**
   _Cohesion score 0.054693877551020405 - nodes in this community are weakly interconnected._
-- **Why does `next` connect `plan/page.tsx` to `layout.tsx`, `dependencies`, `devDependencies`, `ref_react`, `ui/src/index.ts`?**
-  _High betweenness centrality (0.022) - this node is a cross-community bridge._
+- **Why does `next` connect `ref_react` to `plan/page.tsx`, `dependencies`, `devDependencies`, `types/src/index.ts`, `ui/src/index.ts`?**
+  _High betweenness centrality (0.021) - this node is a cross-community bridge._
 - **Should `PlanX — Backend Architecture` be split into smaller, more focused modules?**
   _Cohesion score 0.05832147937411095 - nodes in this community are weakly interconnected._
-- **Why does `useUIStore` connect `plan/page.tsx` to `ref_react`, `ui/src/index.ts`, `layout.tsx`?**
-  _High betweenness centrality (0.012) - this node is a cross-community bridge._
+- **Why does `useUIStore` connect `plan/page.tsx` to `types/src/index.ts`, `ref_react`, `ui/src/index.ts`?**
+  _High betweenness centrality (0.011) - this node is a cross-community bridge._
 - **Should `plan/page.tsx` be split into smaller, more focused modules?**
-  _Cohesion score 0.06225520511234797 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.05348101265822785 - nodes in this community are weakly interconnected._

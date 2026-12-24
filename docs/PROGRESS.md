@@ -13,11 +13,25 @@
 - [x] Landing 7: Pinned 4-step section (`01 GOAL`, `02 PLAN`, `03 TALK`, `04 TRACK`)
 - [x] Landing 8: `--scene-dark: 100%` inversion + oversized FAQ cards
 - [x] Landing 9: Full-bleed overlapping black footer + oversized CTA + shifting menu + `PLANX` wordmark
-- [ ] Playwright contact sheet comparison at `1440px` and `390px`
+- [x] Playwright contact sheet comparison at `1440px` and `390px`
 - [x] Dashboard: Floating pill nav, giant `TODAY` date, animated progress ring, hairline rows, stroke check, drag reorder
 - [x] Plan view: Week strip + timeline + shared-layout task detail drawer
 - [x] Assistant: 4-state animated orb + word-by-word streaming transcript + mono controls
-- [ ] Final pass: reduced motion, AA contrast, keyboard/ARIA, mobile, lint/typecheck/build
+- [x] Final pass: reduced motion, AA contrast, keyboard/ARIA, mobile, lint/typecheck/build
+
+---
+
+## 2026-12-24 — Visual Polish & Playwright Verification Pass
+
+### Done
+- Captured real Playwright screenshots of PlanX and the local reference snapshot at `1440×900` and `390×844` (light & dark mode).
+- Fixed 4 real visual issues found in the first pass:
+  1. Added `isolate` + `z-10` on the hero `<h1>` / `DAILY` wrapper so the SVG brush stroke renders cleanly behind the black letters instead of behind the canvas.
+  2. Switched `--text-statement` and `--text-footer-menu` from Tailwind v4 `text-[var(--...)]` (collided with text color utility) to explicit `style={{ fontSize: ... }}` across `statement-and-facts.tsx`, `featured-plan-strips.tsx`, `dark-faq.tsx`, and `oversized-footer.tsx`.
+  3. Moved sticky process card titles (`01 GOAL`, `02 PLAN`, `03 TALK`, `04 TRACK`) to top-left so overlapping sticky headers never crop them.
+  4. Simplified the `PlanX` icon mark to a crisp geometric `X` (previous `P` mark read slightly like `R`).
+- Verified zero console errors, zero horizontal overflow across all tested routes at `1440px` and `390px`, Geist Sans & Geist Mono loaded (`127.5px / 108.375px / -6.375px` hero metrics), and dark mode verified via real theme toggle click.
+- Generated side-by-side contact sheet at conversation scratch dir (`shots/contact-sheet-1440.png`).
 
 ---
 

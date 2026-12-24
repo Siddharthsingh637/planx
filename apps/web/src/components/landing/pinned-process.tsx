@@ -277,14 +277,14 @@ export function PinnedProcessSection() {
             }}
           >
             {/* Col 1: Huge step title */}
-            <div className="flex flex-col justify-between lg:py-6">
+            <div className="flex flex-col justify-start lg:py-6">
               <span
                 className="font-mono text-[12px] font-medium uppercase tracking-[0.1em]"
                 style={{ color: step.accent }}
               >
                 [ {step.index} ]
               </span>
-              <h3 className="mt-6 font-sans text-[clamp(42px,5vw,76px)] font-bold uppercase leading-[0.88] tracking-[-0.045em] text-[var(--scene-ink)] lg:mt-auto">
+              <h3 className="mt-4 font-sans text-[clamp(42px,5vw,76px)] font-bold uppercase leading-[0.88] tracking-[-0.045em] text-[var(--scene-ink)] lg:mt-6">
                 {step.title}
               </h3>
             </div>

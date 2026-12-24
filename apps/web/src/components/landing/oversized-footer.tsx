@@ -48,7 +48,8 @@ export function OversizedFooter() {
             <Link
               key={item.label}
               href={item.href}
-              className="font-sans text-[var(--text-footer-menu)] font-bold uppercase leading-[1.02] tracking-[-0.02em] text-white transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:translate-x-2 hover:text-[#1878FF] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white rounded-[4px] lg:hover:-translate-x-2 motion-reduce:transition-none"
+              className="font-sans font-bold uppercase leading-[1.02] tracking-[-0.02em] text-white transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:translate-x-2 hover:text-[#1878FF] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white rounded-[4px] lg:hover:-translate-x-2 motion-reduce:transition-none"
+              style={{ fontSize: "var(--text-footer-menu)" }}
             >
               {item.label}
             </Link>
