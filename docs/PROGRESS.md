@@ -1,62 +1,33 @@
 # PlanX — Progress Log
 
-## UI Pages Checklist
+## Rebuild Checklist (Reference-Calibrated)
 
-- [x] `/` — Marketing landing page (10 sections)
-- [x] `/login` — Mocked login (OAuth + validated email form)
-- [x] `/signup` — Mocked signup (OAuth + validated email form)
-- [x] `/onboarding` — Multi-step goal creation wizard
-- [x] `/dashboard` — Today view (date, tasks, progress, streak, assistant entry)
-- [x] `/plan` — Calendar/timeline (week & day views, task detail drawer)
-- [x] `/assistant` — Full-screen text + voice assistant (`useSpeech`)
-- [x] Floating assistant panel on app pages
-- [x] `/settings` — Profile, timezone, theme, voice settings
-- [x] `/status` — Live `/health` check page
-- [x] `not-found.tsx` — Custom 404 page
-- [ ] Global states: dark/light mode, skeletons, empty states, error states, `prefers-reduced-motion`, 390px + 1440px browser check
+- [x] `docs/reference/ANALYSIS.md` — Reference analysis from measured `styles.css` & DOM
+- [x] Design tokens & `--scene-dark` color-mix inversion system in `globals.css`
+- [ ] Landing 1: Floating glass pill nav (`hide/show` on scroll) + `START FREE` button
+- [ ] Landing 2: Full-width `127.5px` hero + SVG brush draw-in + char reveal + drifting preview
+- [ ] Landing 3: Inertia draggable gallery of PlanX mockup cards + desktop `DRAG` cursor
+- [ ] Landing 4: Statement (scroll word fade + animated underline) + truthful facts count-up
+- [ ] Landing 5: Infinite topic-chip marquee (bordered tiles)
+- [ ] Landing 6: Chapter heading + `[ FEATURED PLANS ]` scroll-scrubbed horizontal strips
+- [ ] Landing 7: Pinned 4-step section (`01 GOAL`, `02 PLAN`, `03 TALK`, `04 TRACK`)
+- [ ] Landing 8: `--scene-dark: 100%` inversion + oversized FAQ cards
+- [ ] Landing 9: Full-bleed overlapping black footer + oversized CTA + shifting menu + `PLANX` wordmark
+- [ ] Playwright contact sheet comparison at `1440px` and `390px`
+- [ ] Dashboard: Floating pill nav, giant `TODAY` date, animated progress ring, hairline rows, stroke check, drag reorder
+- [ ] Plan view: Week strip + timeline + shared-layout task detail drawer
+- [ ] Assistant: 4-state animated orb + word-by-word streaming transcript + mono controls
+- [ ] Final pass: reduced motion, AA contrast, keyboard/ARIA, mobile, lint/typecheck/build
 
 ---
 
-## 2026-12-24 — UI Milestone: Design Tokens, `packages/ui`, Domain Types & Mock Layer
+## 2026-12-24 — Rebuild Start: Reference Analysis & Token System
 
 ### Done
-- Extended `packages/ui` with shared, token-styled primitives: `Badge`, `Card`, `CardTile`, `Input`, `Label`, `Textarea`, `Skeleton`, `Separator`, `Progress`, and `VoiceIndicator` (`idle`, `listening`, `thinking`, `speaking`).
-- Installed `gsap`, `lenis`, `framer-motion`, and Radix UI primitives (`dialog`, `accordion`, `tabs`, `switch`) in `apps/web`.
-- Updated `apps/web/src/app/globals.css` with full CSS variable tokens (light/dark + `--bg-footer`, `--fg-inverse`), accent palette, Tailwind v4 `@theme inline`, speaking waveform keyframes, and `prefers-reduced-motion` reset.
-- Added strict domain types in `packages/types/src/domain.ts` mirroring `docs/BACKEND_ARCHITECTURE.md`.
-- Built deterministic `Asia/Kolkata` date helpers (`apps/web/src/lib/date.ts`), curated mock seed & plan generator (`apps/web/src/lib/mock/seed.ts`), mock assistant parser (`apps/web/src/lib/mock/assistant-engine.ts`), single swappable `dataClient` (`apps/web/src/lib/data-client.ts`), and TanStack Query hooks (`apps/web/src/hooks/use-planx-data.ts`).
-- Moved the live `/health` status page to `/status` so `/` can serve the marketing landing page.
-- Added `BrandMark`, `ThemeToggle`, and extended `useUIStore` with persisted theme, mocked auth flag, assistant drawer state, and voice state.
-
-### In progress
-- Browser verification across `1440px` and `390px` (light & dark mode), reduced-motion check, and final polish.
-
-### Next
-- Complete browser visual checks and Lighthouse-equivalent checks on the running app.
-- Save verbatim RNGS reference files in `docs/reference/` when provided.
-- Begin MVP backend milestones after UI approval.
-
-### Open issues
-- `docs/reference/design-rngs.md`, `docs/reference/rngs-clone-prompt.md`, and `docs/reference/rngs/` were not present in the repo; UI follows `docs/DESIGN_THEME.md`.
-- `frontend-design` skill is not installed in this environment.
+- Extracted exact measured tokens, fluid `clamp()` formulas, radii, easing curves, 3-column sticky card grid, and `--scene-dark` `color-mix()` inversion mechanic directly from `/Users/siddharth/Downloads/rngs-co/styles.css` and `index.html`.
+- Wrote `docs/reference/ANALYSIS.md` mapping every reference measurement and section to original PlanX equivalents.
+- Rebuilt `apps/web/src/app/globals.css` with exact measured tokens, scene inversion variables, button hover scale (`1.055`, `360ms cubic-bezier(.22,1,.36,1)`), underline sweep, `scroll-cue-sheen`, marquee, voice orb keyframes, and full `prefers-reduced-motion` reset.
 
 ### Decisions
-- **Single swappable mock boundary:** All UI data reads/writes go through `apps/web/src/lib/data-client.ts` backed by `localStorage` so connecting the FastAPI backend later changes one file.
-- **No invented metrics or testimonials:** All landing copy, sample plan previews, and assistant demos use real product mechanics only.
-
----
-
-## 2026-12-23 — Initial Repository Setup
-
-### Done
-- Scaffolded `Turborepo` + `pnpm` workspace monorepo (`apps/web`, `apps/api`, `packages/ui`, `packages/types`, `packages/config`).
-- Wired `apps/api` into Turborepo via `apps/api/package.json` so `pnpm dev`, `lint`, `typecheck`, `test`, and `build` run both frontend and backend.
-- Created `apps/api` with FastAPI, Pydantic v2, SQLAlchemy 2 (async) + `asyncpg`, Alembic (initialized with no feature tables), `ruff`, `mypy` (strict), `pytest`, `GET /health`, and a stubbed `LLMProvider` / `GeminiProvider` adapter.
-- Created `apps/web` with Next.js (App Router), strict TypeScript, Tailwind CSS v4, `shadcn/ui` config, TanStack Query, Zustand, Geist Sans + Geist Mono, light/dark theme tokens, and a `/` status page calling `GET /health`.
-- Created `packages/types` with offline OpenAPI-to-TypeScript generation (`pnpm generate:types`) and `packages/ui` with the shared `Button` component and `cn` helper.
-- Added `docker-compose.yml` (PostgreSQL 16 + healthcheck + `Asia/Kolkata` timezone), `.env.example`, `.gitignore`, and `.github/workflows/ci.yml`.
-- Authored `docs/ABOUT.md`, `docs/PRD.md`, `docs/BACKEND_ARCHITECTURE.md`, `docs/DESIGN_THEME.md`, `docs/PROGRESS.md`, and root `CLAUDE.md`.
-- Installed JS and Python dependencies (`pnpm install`, `uv sync --project apps/api --dev`) and generated `packages/types/src/generated/api.d.ts` directly from FastAPI OpenAPI schema (`pnpm generate:types`).
-- Verified all checks pass: `ruff check` + `ruff format --check`, `eslint` across all JS/TS packages, `mypy --strict` (12 files), `tsc --noEmit` across all TS packages, `pytest` (1 passed), `node --test` (1 passed), and production builds (`apps/api` compileall + `apps/web` `next build`).
-- Installed and configured Graphify (`graphifyy` 0.9.128, `graphify install --project`, `graphify claude install --project`, `graphify update .` -> 485 nodes, 560 edges, 38 communities in `graphify-out/`, git hooks + merge driver).
-- Initialized git repository on `main` and created the initial setup commit (`bd72869`).
+- Original PlanX visual assets only (SVG brush word, CSS/React rendered PlanX UI mockups). Zero copied HTML, class names, copy, videos, logos, or fonts.
+- Keep existing typed mock data layer (`data-client.ts`), domain types (`packages/types`), and assistant logic (`assistant-engine.ts`).

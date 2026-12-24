@@ -354,9 +354,9 @@
     "semantic_hash": ""
   },
   "docs/PROGRESS.md": {
-    "mtime": 1798052527.9075017,
-    "seen": 1798052594.683614,
-    "ast_hash": "cc9c92f27d386a4f7fdd462d5ed370fc",
+    "mtime": 1798052710.4790723,
+    "seen": 1798052721.006481,
+    "ast_hash": "952d33f6842623410bcfb550be65c9e9",
     "semantic_hash": ""
   },
   "apps/web/src/app/status/page.tsx": {
@@ -531,6 +531,66 @@
     "mtime": 1798052524.1256711,
     "seen": 1798052594.683559,
     "ast_hash": "0141a659fdfee0e468a88feb11d1e143",
+    "semantic_hash": ""
+  },
+  "apps/web/src/app/assistant/page.tsx": {
+    "mtime": 1798052663.8177977,
+    "seen": 1798052721.00641,
+    "ast_hash": "427f762bec118efec16a14009b28c788",
+    "semantic_hash": ""
+  },
+  "apps/web/src/app/dashboard/page.tsx": {
+    "mtime": 1798052663.7729561,
+    "seen": 1798052721.006411,
+    "ast_hash": "fe8e4da9acef45457a459a02d11812c6",
+    "semantic_hash": ""
+  },
+  "apps/web/src/app/not-found.tsx": {
+    "mtime": 1798052663.8392532,
+    "seen": 1798052721.0064151,
+    "ast_hash": "9389a5667ac35c17cbc89598f52da583",
+    "semantic_hash": ""
+  },
+  "apps/web/src/app/plan/page.tsx": {
+    "mtime": 1798052663.8100247,
+    "seen": 1798052721.006418,
+    "ast_hash": "e60d84444a03c4e46739715391bd8441",
+    "semantic_hash": ""
+  },
+  "apps/web/src/app/settings/page.tsx": {
+    "mtime": 1798052663.8281069,
+    "seen": 1798052721.006418,
+    "ast_hash": "2e4641beeb06453bc718a3188cfe7bc2",
+    "semantic_hash": ""
+  },
+  "apps/web/src/components/app-shell.tsx": {
+    "mtime": 1798052624.8979828,
+    "seen": 1798052721.006421,
+    "ast_hash": "9a4ec9867ad81cea63996d950ffaec28",
+    "semantic_hash": ""
+  },
+  "apps/web/src/components/assistant/assistant-console.tsx": {
+    "mtime": 1798052624.874168,
+    "seen": 1798052721.006422,
+    "ast_hash": "6d4beff1aef78bd2fc257cf0be406b2b",
+    "semantic_hash": ""
+  },
+  "apps/web/src/components/assistant/assistant-floating-panel.tsx": {
+    "mtime": 1798052663.7523339,
+    "seen": 1798052721.006423,
+    "ast_hash": "69a0e77010c3c54ed3eba798eaeed886",
+    "semantic_hash": ""
+  },
+  "apps/web/src/components/state-views.tsx": {
+    "mtime": 1798052624.8909981,
+    "seen": 1798052721.0064378,
+    "ast_hash": "d073106976b3981e4054e7bf7de018ee",
+    "semantic_hash": ""
+  },
+  "apps/web/src/hooks/use-speech.ts": {
+    "mtime": 1798052624.8648586,
+    "seen": 1798052721.0064409,
+    "ast_hash": "9447e726d4cdd49bb1d6934641991eb1",
     "semantic_hash": ""
   },
   "pnpm-lock.yaml": {
