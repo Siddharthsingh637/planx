@@ -6,6 +6,13 @@ The PlanX backend (`apps/api`) is a modular FastAPI application using Python 3.1
 
 The backend is the single source of truth for authentication, data ownership, calendar dates, task ordering, progress metrics, rate limiting, and all LLM calls.
 
+## API Foundation
+
+- `GET /health` reports application liveness. `GET /ready` checks PostgreSQL connectivity and compares the active Alembic revisions to the heads shipped with the app. It returns `503` through the shared error envelope if the DB is unavailable or the schema is out of date.
+- The FastAPI lifespan owns the async engine and session factory. `get_db_session` yields a session per request. Apply migrations through Alembic before admitting traffic.
+- API errors include `error.code`, `error.message`, `error.request_id` and optional validation `error.fields`. Responses carry `X-Request-ID`, which correlates with request logs. Logs record the HTTP method, route template, status, duration and completion without request inputs. Keep Uvicorn's raw access logger disabled in deployed entry points.
+- `CORS_ORIGINS` accepts one exact web origin. The API exposes `X-Request-ID` and `Retry-After` to that origin and adds framing, content-sniffing and referrer protections to responses. `READINESS_TIMEOUT_SECONDS` sets the DB probe deadline.
+
 ## Module Structure
 
 Product logic lives under `apps/api/app/modules/<module>/`:

@@ -1,5 +1,35 @@
 # PlanX — Progress Log
 
+## Real Backend Module Checklist
+
+- [x] Analyze the current implementation and write the backend plan.
+- [x] Approve the build order.
+- [x] Foundation and PostgreSQL readiness
+- [ ] Resolve decisions before implementing their dependent modules.
+- [ ] Auth, users and ownership fixtures
+- [ ] Plans, phases, days, tasks, DSA catalog and progress
+- [ ] OpenRouter adapter, generation and SSE
+- [ ] Draft commit, revisions and regeneration
+- [ ] Assistant tools and confirmations
+- [ ] Rate limits, AI usage and quotas
+- [ ] Gemini Live token issuance
+- [ ] Generated types, CI and demo seed
+- [ ] Frontend API wiring and responsive verification
+
+## 2026-12-25 — Backend foundation
+
+- **Built:** FastAPI lifespan and per-request DB sessions, `/ready` with bounded migration-head verification, shared API errors, request IDs, redacted request logs, exact-origin CORS and security headers. Fixed Alembic logging configuration and kept the existing baseline revision.
+- **Files:** `apps/api/app/main.py`, `app/api/health.py`, `app/core/{config,database,errors,http}.py`, `apps/api/alembic.ini`, `alembic/env.py`, `apps/api/{package.json,pyproject.toml}`, `tests/test_foundation.py`, `.env.example` and the backend docs. Refreshed Graphify.
+- **Checks:** Ruff and strict mypy passed. Pytest passed all 19 tests. The OpenAPI exporter and TypeScript generation succeeded. On isolated PostgreSQL 17.11, Alembic upgraded, checked ORM parity, downgraded and upgraded again. `/ready` returned 503 before migration and 200 afterward. PostgreSQL 16 is the deployment target and still needs CI verification.
+- **Next:** Auth and user settings after the account and deployment policy decisions in `BACKEND_PLAN.md`.
+
+## 2026-12-24 — Backend analysis and plan
+
+- **Completed:** Read the project docs, queried Graphify, and inventoried the current FastAPI, types and web data flows.
+- **Files:** Added `AGENTS.md` as a copy of `CLAUDE.md` and wrote `docs/BACKEND_PLAN.md` with schema, API contracts, mock coverage and build order.
+- **Verification:** Compared the two rules files and audited the mock-method mapping against the current `data-client.ts`. Application tests were deferred to implementation.
+- **Open decisions:** See `docs/BACKEND_PLAN.md`. The build order was approved before foundation work began.
+
 ## Rebuild Checklist (Reference-Calibrated)
 
 - [x] `docs/reference/ANALYSIS.md` — Reference analysis from measured `styles.css` & DOM
