@@ -4,15 +4,15 @@
 
 - [x] `docs/reference/ANALYSIS.md` — Reference analysis from measured `styles.css` & DOM
 - [x] Design tokens & `--scene-dark` color-mix inversion system in `globals.css`
-- [ ] Landing 1: Floating glass pill nav (`hide/show` on scroll) + `START FREE` button
-- [ ] Landing 2: Full-width `127.5px` hero + SVG brush draw-in + char reveal + drifting preview
-- [ ] Landing 3: Inertia draggable gallery of PlanX mockup cards + desktop `DRAG` cursor
-- [ ] Landing 4: Statement (scroll word fade + animated underline) + truthful facts count-up
-- [ ] Landing 5: Infinite topic-chip marquee (bordered tiles)
-- [ ] Landing 6: Chapter heading + `[ FEATURED PLANS ]` scroll-scrubbed horizontal strips
-- [ ] Landing 7: Pinned 4-step section (`01 GOAL`, `02 PLAN`, `03 TALK`, `04 TRACK`)
-- [ ] Landing 8: `--scene-dark: 100%` inversion + oversized FAQ cards
-- [ ] Landing 9: Full-bleed overlapping black footer + oversized CTA + shifting menu + `PLANX` wordmark
+- [x] Landing 1: Floating glass pill nav (`hide/show` on scroll) + `START FREE` button
+- [x] Landing 2: Full-width `127.5px` hero + SVG brush draw-in + char reveal + drifting preview
+- [x] Landing 3: Inertia draggable gallery of PlanX mockup cards + desktop `DRAG` cursor
+- [x] Landing 4: Statement (scroll word fade + animated underline) + truthful facts count-up
+- [x] Landing 5: Infinite topic-chip marquee (bordered tiles)
+- [x] Landing 6: Chapter heading + `[ FEATURED PLANS ]` scroll-scrubbed horizontal strips
+- [x] Landing 7: Pinned 4-step section (`01 GOAL`, `02 PLAN`, `03 TALK`, `04 TRACK`)
+- [x] Landing 8: `--scene-dark: 100%` inversion + oversized FAQ cards
+- [x] Landing 9: Full-bleed overlapping black footer + oversized CTA + shifting menu + `PLANX` wordmark
 - [ ] Playwright contact sheet comparison at `1440px` and `390px`
 - [ ] Dashboard: Floating pill nav, giant `TODAY` date, animated progress ring, hairline rows, stroke check, drag reorder
 - [ ] Plan view: Week strip + timeline + shared-layout task detail drawer

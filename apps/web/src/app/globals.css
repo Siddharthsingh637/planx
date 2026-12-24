@@ -225,8 +225,15 @@ body {
   }
 }
 
-/* Subtle scene inversion transition */
+/* Subtle scene inversion transition (re-declares color-mix locally so --scene-dark overrides cascade cleanly) */
 .px-scene {
+  --scene-bg: color-mix(in srgb, #ffffff, #000000 var(--scene-dark));
+  --scene-ink: color-mix(in srgb, #000000, #ffffff var(--scene-dark));
+  --scene-muted: color-mix(in srgb, #5c5c5c, #a8a8a8 var(--scene-dark));
+  --scene-surface: color-mix(in srgb, #f4f4f4, #141414 var(--scene-dark));
+  --scene-elevated: color-mix(in srgb, #ffffff, #1c1c1c var(--scene-dark));
+  --scene-border: color-mix(in srgb, rgba(0, 0, 0, 0.12), rgba(255, 255, 255, 0.16) var(--scene-dark));
+  --scene-nav: color-mix(in srgb, rgba(229, 229, 229, 0.65), rgba(34, 34, 34, 0.68) var(--scene-dark));
   background-color: var(--scene-bg);
   color: var(--scene-ink);
   transition:

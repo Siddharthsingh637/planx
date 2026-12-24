@@ -24,6 +24,7 @@ export default [
         HTMLDivElement: "readonly",
         HTMLInputElement: "readonly",
         HTMLButtonElement: "readonly",
+        SVGPathElement: "readonly",
         KeyboardEvent: "readonly",
         PointerEvent: "readonly",
         FormEvent: "readonly",

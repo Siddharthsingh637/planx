@@ -132,9 +132,9 @@
     "semantic_hash": ""
   },
   "apps/web/src/app/globals.css": {
-    "mtime": 1798052312.7021792,
-    "seen": 1798052381.1341178,
-    "ast_hash": "5ecbc04f294ad1400784bf926af06952",
+    "mtime": 1798096202.6420603,
+    "seen": 1798096218.511561,
+    "ast_hash": "69f451edd26e804f8b7ab451a512ba59",
     "semantic_hash": ""
   },
   "apps/web/src/app/layout.tsx": {
@@ -354,9 +354,9 @@
     "semantic_hash": ""
   },
   "docs/PROGRESS.md": {
-    "mtime": 1798052710.4790723,
-    "seen": 1798052721.006481,
-    "ast_hash": "952d33f6842623410bcfb550be65c9e9",
+    "mtime": 1798096202.7703612,
+    "seen": 1798096218.511632,
+    "ast_hash": "188622c84d65ecbc7e4ae37e243fa028",
     "semantic_hash": ""
   },
   "apps/web/src/app/status/page.tsx": {
@@ -591,6 +591,12 @@
     "mtime": 1798052624.8648586,
     "seen": 1798052721.0064409,
     "ast_hash": "9447e726d4cdd49bb1d6934641991eb1",
+    "semantic_hash": ""
+  },
+  "docs/reference/ANALYSIS.md": {
+    "mtime": 1798096202.5561938,
+    "seen": 1798096218.511633,
+    "ast_hash": "10af7d757b10624785385e6b186ef12b",
     "semantic_hash": ""
   },
   "pnpm-lock.yaml": {
