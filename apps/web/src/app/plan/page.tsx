@@ -1,20 +1,13 @@
 "use client";
 
 import type { Task, TaskStatus } from "@planx/types";
-import { Badge, Button, Card, CardTile, Input, Label } from "@planx/ui";
-import * as Dialog from "@radix-ui/react-dialog";
-import * as Tabs from "@radix-ui/react-tabs";
-import {
-  ArrowLeft,
-  ArrowRight,
-  Calendar,
-  Check,
-  Clock,
-  X,
-} from "lucide-react";
+import { Badge, Input, Label } from "@planx/ui";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { ArrowLeft, ArrowRight, Calendar, Check, Clock, X } from "lucide-react";
 import { useState } from "react";
 import { AppShell } from "@/components/app-shell";
 import { DashboardSkeleton, EmptyState, ErrorState } from "@/components/state-views";
+import { MagneticButton } from "@/components/ui/magnetic-button";
 import {
   useAppSnapshot,
   useRescheduleTask,
@@ -32,26 +25,21 @@ import {
   getWeekDates,
 } from "@/lib/date";
 
-function statusTone(status: TaskStatus): "blue" | "neutral" | "yellow" {
-  if (status === "done") return "neutral";
-  if (status === "skipped") return "yellow";
-  return "blue";
-}
-
 export default function PlanPage() {
   const { data, isLoading, isError, refetch } = useAppSnapshot();
   const setStatus = useSetTaskStatus();
   const reschedule = useRescheduleTask();
+  const reduced = useReducedMotion();
 
   const timezone = data?.user.timezone ?? DEFAULT_TIMEZONE;
   const today = getTodayDateString(timezone);
 
-  const [anchorDate, setAnchorDate] = useState(today);
+  const [selectedDate, setSelectedDate] = useState(today);
   const [selectedTask, setSelectedTask] = useState<Task | null>(null);
   const [moveDate, setMoveDate] = useState(today);
   const [filter, setFilter] = useState<"all" | TaskStatus>("all");
 
-  const weekDates = getWeekDates(anchorDate);
+  const weekDates = getWeekDates(selectedDate);
   const restWeekdays = new Set(data?.goals[0]?.restWeekdays ?? []);
 
   const openTask = (task: Task) => {
@@ -62,7 +50,11 @@ export default function PlanPage() {
   const applyReschedule = () => {
     if (!selectedTask || !moveDate) return;
     reschedule.mutate({ taskId: selectedTask.id, newDate: moveDate });
-    setSelectedTask({ ...selectedTask, scheduledDate: moveDate, rescheduleCount: selectedTask.rescheduleCount + 1 });
+    setSelectedTask({
+      ...selectedTask,
+      scheduledDate: moveDate,
+      rescheduleCount: selectedTask.rescheduleCount + 1,
+    });
   };
 
   const applyStatus = (status: TaskStatus) => {
@@ -73,398 +65,336 @@ export default function PlanPage() {
 
   return (
     <AppShell>
-      <div className="mx-auto max-w-[1180px] px-5 py-8 md:px-10 md:py-10">
+      <div className="mx-auto max-w-[1160px] px-[var(--nav-edge)]">
         {isLoading ? (
           <DashboardSkeleton />
         ) : isError || !data ? (
           <ErrorState
-            message="Could not load your study plan."
+            message="Could not load your plan timeline."
             onRetry={() => void refetch()}
           />
         ) : (
           (() => {
-            const filteredTasks =
+            const visible =
               filter === "all"
                 ? data.tasks
                 : data.tasks.filter((t) => t.status === filter);
-            const dayTasks = filteredTasks
-              .filter((t) => t.scheduledDate === anchorDate)
+            const dayTasks = visible
+              .filter((t) => t.scheduledDate === selectedDate)
               .sort((a, b) => a.orderInDay - b.orderInDay);
+            const monthLabel = formatDisplayDate(
+              selectedDate,
+              { month: "long", year: "numeric" },
+              timezone,
+            ).toUpperCase();
 
             return (
-              <div className="space-y-7">
-                <header className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--border-subtle)] pb-6">
+              <div className="space-y-10">
+                <header className="flex flex-wrap items-end justify-between gap-6">
                   <div>
-                    <p className="font-mono text-[11px] uppercase tracking-[0.12em] text-[var(--fg-muted)]">
-                      Schedule · {timezone}
+                    <p className="font-mono text-[12px] uppercase tracking-[0.06em] text-[var(--fg-muted)]">
+                      [ TIMELINE · {timezone} ]
                     </p>
-                    <h1 className="mt-2 text-[clamp(2rem,4vw,3.2rem)] font-bold uppercase leading-[0.94] tracking-[-0.035em]">
-                      Your plan
+                    <h1 className="mt-3 font-sans text-[clamp(40px,7vw,84px)] font-bold uppercase leading-[0.88] tracking-[-0.045em]">
+                      {monthLabel}
                     </h1>
                   </div>
 
-                  <div className="flex flex-wrap items-center gap-2">
-                    <Button
-                      variant="secondary"
-                      size="sm"
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
                       aria-label="Previous week"
-                      onClick={() => setAnchorDate((d) => addDays(d, -7))}
-                      className="h-9 w-9 px-0"
+                      onClick={() => setSelectedDate((d) => addDays(d, -7))}
+                      className="px-btn inline-flex h-10 w-10 items-center justify-center rounded-[6px] border border-[var(--border-subtle)] bg-[var(--bg-surface)]"
                     >
                       <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-                    </Button>
-                    <Button
-                      variant="secondary"
-                      size="sm"
-                      onClick={() => setAnchorDate(today)}
+                    </button>
+                    <MagneticButton
+                      onClick={() => setSelectedDate(today)}
+                      className="h-10 border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 text-[var(--fg-primary)]"
                     >
                       Today
-                    </Button>
-                    <Button
-                      variant="secondary"
-                      size="sm"
+                    </MagneticButton>
+                    <button
+                      type="button"
                       aria-label="Next week"
-                      onClick={() => setAnchorDate((d) => addDays(d, 7))}
-                      className="h-9 w-9 px-0"
+                      onClick={() => setSelectedDate((d) => addDays(d, 7))}
+                      className="px-btn inline-flex h-10 w-10 items-center justify-center rounded-[6px] border border-[var(--border-subtle)] bg-[var(--bg-surface)]"
                     >
                       <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                    </Button>
+                    </button>
                   </div>
                 </header>
 
-                <Tabs.Root defaultValue="week" className="space-y-6">
-                  <div className="flex flex-wrap items-center justify-between gap-4">
-                    <Tabs.List className="inline-flex rounded-[6px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-1">
-                      <Tabs.Trigger
-                        value="week"
-                        className="rounded-[4px] px-4 py-1.5 font-mono text-[11px] font-medium uppercase tracking-[0.08em] text-[var(--fg-secondary)] data-[state=active]:bg-[var(--fg-primary)] data-[state=active]:text-[var(--bg-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-blue)]"
-                      >
-                        Week view
-                      </Tabs.Trigger>
-                      <Tabs.Trigger
-                        value="day"
-                        className="rounded-[4px] px-4 py-1.5 font-mono text-[11px] font-medium uppercase tracking-[0.08em] text-[var(--fg-secondary)] data-[state=active]:bg-[var(--fg-primary)] data-[state=active]:text-[var(--bg-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-blue)]"
-                      >
-                        Day view
-                      </Tabs.Trigger>
-                    </Tabs.List>
+                {/* Week strip with shared layoutId indicator */}
+                <div
+                  role="tablist"
+                  aria-label="Select day"
+                  className="grid grid-cols-7 gap-2 rounded-[13.5px] bg-[var(--bg-surface)] p-2"
+                >
+                  {weekDates.map((dateStr) => {
+                    const active = dateStr === selectedDate;
+                    const isToday = dateStr === today;
+                    const count = visible.filter((t) => t.scheduledDate === dateStr).length;
+                    const isRest = restWeekdays.has(getIsoWeekday(dateStr));
 
-                    <div className="flex flex-wrap gap-1.5">
-                      {(["all", "pending", "done", "skipped"] as const).map((status) => (
-                        <button
-                          key={status}
-                          type="button"
-                          onClick={() => setFilter(status)}
-                          className={`rounded-[6px] border px-2.5 py-1 font-mono text-[10px] uppercase tracking-[0.08em] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-blue)] ${
-                            filter === status
-                              ? "border-[var(--fg-primary)] bg-[var(--fg-primary)] text-[var(--bg-primary)]"
-                              : "border-[var(--border-subtle)] bg-transparent text-[var(--fg-secondary)] hover:border-[var(--border-strong)]"
+                    return (
+                      <button
+                        key={dateStr}
+                        role="tab"
+                        aria-selected={active}
+                        type="button"
+                        onClick={() => setSelectedDate(dateStr)}
+                        className="relative flex flex-col items-center rounded-[6px] py-3 text-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-blue)]"
+                      >
+                        {active ? (
+                          <motion.span
+                            layoutId="plan-active-day"
+                            transition={{
+                              duration: reduced ? 0 : 0.36,
+                              ease: [0.22, 1, 0.36, 1],
+                            }}
+                            className="absolute inset-0 rounded-[6px] bg-[var(--fg-primary)]"
+                          />
+                        ) : null}
+                        <span
+                          className={`relative z-10 font-mono text-[10px] uppercase tracking-[0.08em] ${
+                            active ? "text-[var(--bg-primary)]/70" : "text-[var(--fg-muted)]"
                           }`}
                         >
-                          {status}
-                        </button>
-                      ))}
-                    </div>
+                          {formatShortWeekday(dateStr)}
+                        </span>
+                        <span
+                          className={`relative z-10 mt-1 font-sans text-xl font-bold tabular-nums md:text-2xl ${
+                            active ? "text-[var(--bg-primary)]" : "text-[var(--fg-primary)]"
+                          }`}
+                        >
+                          {formatDayNumber(dateStr)}
+                        </span>
+                        <span
+                          className={`relative z-10 mt-1 font-mono text-[9px] uppercase tracking-[0.08em] ${
+                            active
+                              ? "text-[var(--bg-primary)]/80"
+                              : isToday
+                                ? "text-[var(--accent-blue)]"
+                                : "text-[var(--fg-muted)]"
+                          }`}
+                        >
+                          {isRest ? "REST" : count > 0 ? `${count}T` : "—"}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {/* Filter row */}
+                <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[var(--border-subtle)] pb-4">
+                  <h2 className="font-sans text-xl font-bold uppercase tracking-[-0.025em] md:text-2xl">
+                    {formatDisplayDate(
+                      selectedDate,
+                      { weekday: "long", day: "numeric", month: "long" },
+                      timezone,
+                    )}
+                  </h2>
+
+                  <div className="flex flex-wrap gap-1.5">
+                    {(["all", "pending", "done", "skipped"] as const).map((st) => (
+                      <button
+                        key={st}
+                        type="button"
+                        onClick={() => setFilter(st)}
+                        className={`rounded-[6px] border px-3 py-1.5 font-mono text-[10px] font-medium uppercase tracking-[0.08em] transition-colors ${
+                          filter === st
+                            ? "border-[var(--fg-primary)] bg-[var(--fg-primary)] text-[var(--bg-primary)]"
+                            : "border-[var(--border-subtle)] bg-transparent text-[var(--fg-muted)] hover:border-[var(--border-strong)]"
+                        }`}
+                      >
+                        {st}
+                      </button>
+                    ))}
                   </div>
+                </div>
 
-                  {/* Week View */}
-                  <Tabs.Content value="week">
-                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-7">
-                      {weekDates.map((dateStr) => {
-                        const isToday = dateStr === today;
-                        const isRest = restWeekdays.has(getIsoWeekday(dateStr));
-                        const tasksForDay = filteredTasks
-                          .filter((t) => t.scheduledDate === dateStr)
-                          .sort((a, b) => a.orderInDay - b.orderInDay);
-                        const totalMins = tasksForDay.reduce(
-                          (acc, t) => acc + t.estimatedMinutes,
-                          0,
-                        );
+                {/* Timeline rows */}
+                {dayTasks.length === 0 ? (
+                  <EmptyState
+                    title="Open day"
+                    description="No tasks match this date and filter. Pick another day in the week strip or generate a new goal."
+                    actionLabel="New goal"
+                    actionHref="/onboarding"
+                  />
+                ) : (
+                  <div className="space-y-3">
+                    {dayTasks.map((task) => {
+                      const isDone = task.status === "done";
+                      return (
+                        <motion.button
+                          key={task.id}
+                          layoutId={`task-card-${task.id}`}
+                          type="button"
+                          onClick={() => openTask(task)}
+                          className="flex w-full flex-wrap items-center justify-between gap-4 rounded-[13.5px] bg-[var(--bg-surface)] p-5 text-left transition-colors hover:bg-[var(--bg-surface)]/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-blue)] md:p-6"
+                        >
+                          <div className="min-w-0 flex-1">
+                            <div className="flex flex-wrap items-center gap-2 font-mono text-[10px] uppercase tracking-[0.08em] text-[var(--fg-muted)]">
+                              <Badge tone={isDone ? "neutral" : "blue"}>{task.topicTag}</Badge>
+                              <span>[ DAY {task.dayIndex} · {task.status} ]</span>
+                            </div>
+                            <h3
+                              className={`mt-2.5 text-lg font-semibold tracking-[-0.02em] md:text-xl ${
+                                isDone ? "text-[var(--fg-muted)] line-through" : ""
+                              }`}
+                            >
+                              {task.title}
+                            </h3>
+                            <p className="mt-1 max-w-[60ch] text-sm text-[var(--fg-secondary)]">
+                              {task.summary}
+                            </p>
+                          </div>
 
-                        return (
-                          <Card
-                            key={dateStr}
-                            className={`flex min-h-[190px] flex-col p-3.5 ${
-                              isToday ? "border-[var(--accent-blue)]" : ""
-                            }`}
-                          >
+                          <div className="flex shrink-0 items-center gap-4">
+                            <span className="inline-flex items-center gap-1.5 font-mono text-[12px] tabular-nums text-[var(--fg-muted)]">
+                              <Clock className="h-3.5 w-3.5" aria-hidden="true" />
+                              {formatDuration(task.estimatedMinutes)}
+                            </span>
+                            <span className="font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--fg-primary)]">
+                              Open →
+                            </span>
+                          </div>
+                        </motion.button>
+                      );
+                    })}
+                  </div>
+                )}
+
+                {/* Shared-layout Task Detail Drawer */}
+                <AnimatePresence>
+                  {selectedTask ? (
+                    <>
+                      <motion.div
+                        initial={{ opacity: 0 }}
+                        animate={{ opacity: 1 }}
+                        exit={{ opacity: 0 }}
+                        transition={{ duration: reduced ? 0 : 0.24 }}
+                        onClick={() => setSelectedTask(null)}
+                        className="fixed inset-0 z-50 bg-black/50 backdrop-blur-[2px]"
+                      />
+                      <motion.aside
+                        role="dialog"
+                        aria-modal="true"
+                        aria-labelledby="drawer-task-title"
+                        initial={reduced ? false : { x: "100%" }}
+                        animate={{ x: 0 }}
+                        exit={{ x: "100%" }}
+                        transition={{ duration: reduced ? 0 : 0.36, ease: [0.22, 1, 0.36, 1] }}
+                        className="fixed inset-y-0 right-0 z-50 flex w-full max-w-[460px] flex-col justify-between overflow-y-auto border-l border-[var(--border-subtle)] bg-[var(--bg-primary)] p-6 md:p-8"
+                      >
+                        <div>
+                          <div className="flex items-center justify-between">
+                            <Badge tone={selectedTask.status === "done" ? "neutral" : "blue"}>
+                              {selectedTask.topicTag}
+                            </Badge>
                             <button
                               type="button"
-                              onClick={() => setAnchorDate(dateStr)}
-                              className="flex items-center justify-between border-b border-[var(--border-subtle)] pb-2.5 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-blue)] rounded-[4px]"
+                              onClick={() => setSelectedTask(null)}
+                              aria-label="Close task detail drawer"
+                              className="inline-flex h-9 w-9 items-center justify-center rounded-[6px] border border-[var(--border-subtle)] hover:bg-[var(--bg-surface)]"
                             >
-                              <div>
-                                <p className="font-mono text-[10px] uppercase tracking-[0.1em] text-[var(--fg-muted)]">
-                                  {formatShortWeekday(dateStr)}
-                                </p>
-                                <p className="font-mono text-lg font-medium tabular-nums">
-                                  {formatDayNumber(dateStr)}
-                                </p>
-                              </div>
-                              {isToday ? (
-                                <Badge tone="blue" className="px-1.5 py-0.5 text-[9px]">
-                                  Today
-                                </Badge>
-                              ) : isRest ? (
-                                <Badge tone="yellow" className="px-1.5 py-0.5 text-[9px]">
-                                  Rest
-                                </Badge>
-                              ) : totalMins > 0 ? (
-                                <span className="font-mono text-[10px] tabular-nums text-[var(--fg-muted)]">
-                                  {formatDuration(totalMins)}
-                                </span>
-                              ) : null}
+                              <X className="h-4 w-4" aria-hidden="true" />
                             </button>
+                          </div>
 
-                            <div className="mt-2.5 flex-1 space-y-2">
-                              {tasksForDay.length === 0 ? (
-                                <p className="py-3 font-mono text-[10px] uppercase tracking-[0.06em] text-[var(--fg-muted)]">
-                                  {isRest ? "Rest day" : "Open"}
-                                </p>
-                              ) : (
-                                tasksForDay.map((task) => (
-                                  <button
-                                    key={task.id}
-                                    type="button"
-                                    onClick={() => openTask(task)}
-                                    className={`w-full rounded-[6px] border p-2.5 text-left transition-colors hover:border-[var(--border-strong)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-blue)] ${
-                                      task.status === "done"
-                                        ? "border-[var(--border-subtle)] bg-[var(--bg-primary)] opacity-70"
-                                        : "border-[var(--border-subtle)] bg-[var(--bg-elevated)]"
-                                    }`}
-                                  >
-                                    <p
-                                      className={`text-xs font-medium leading-[1.35] ${
-                                        task.status === "done" ? "line-through" : ""
-                                      }`}
-                                    >
-                                      {task.title}
-                                    </p>
-                                    <div className="mt-1.5 flex items-center justify-between font-mono text-[9px] uppercase tracking-[0.06em] text-[var(--fg-muted)]">
-                                      <span>{task.estimatedMinutes}m</span>
-                                      <span>{task.status}</span>
-                                    </div>
-                                  </button>
-                                ))
-                              )}
-                            </div>
-                          </Card>
-                        );
-                      })}
-                    </div>
-                  </Tabs.Content>
-
-                  {/* Day View */}
-                  <Tabs.Content value="day" className="space-y-4">
-                    <div className="flex flex-wrap items-center justify-between gap-3">
-                      <h2 className="text-xl font-bold uppercase tracking-[-0.025em]">
-                        {formatDisplayDate(anchorDate, {
-                          weekday: "long",
-                          day: "numeric",
-                          month: "long",
-                          year: "numeric",
-                        }, timezone)}
-                      </h2>
-                      <div className="flex items-center gap-2">
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => setAnchorDate((d) => addDays(d, -1))}
-                        >
-                          Prev day
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => setAnchorDate((d) => addDays(d, 1))}
-                        >
-                          Next day
-                        </Button>
-                      </div>
-                    </div>
-
-                    {dayTasks.length === 0 ? (
-                      <EmptyState
-                        title="No tasks on this day"
-                        description="Switch to Week view to browse nearby days or reschedule a pending session here."
-                        actionLabel="Create a new goal"
-                        actionHref="/onboarding"
-                      />
-                    ) : (
-                      <div className="space-y-3">
-                        {dayTasks.map((task) => (
-                          <CardTile
-                            key={task.id}
-                            className="flex flex-wrap items-center justify-between gap-4 p-5"
+                          <h2
+                            id="drawer-task-title"
+                            className="mt-6 font-sans text-3xl font-bold uppercase leading-[0.95] tracking-[-0.035em]"
                           >
-                            <div className="min-w-0 flex-1">
-                              <div className="flex flex-wrap items-center gap-2">
-                                <Badge tone={statusTone(task.status)}>{task.status}</Badge>
-                                <Badge tone="neutral">{task.topicTag}</Badge>
-                              </div>
-                              <h3 className="mt-2 text-base font-semibold">
-                                {task.title}
-                              </h3>
-                              <p className="mt-1 text-sm text-[var(--fg-secondary)]">
-                                {task.summary}
-                              </p>
+                            {selectedTask.title}
+                          </h2>
+                          <p className="mt-3 text-sm leading-[1.6] text-[var(--fg-secondary)]">
+                            {selectedTask.summary}
+                          </p>
+
+                          <dl className="mt-7 grid grid-cols-2 gap-4 rounded-[13.5px] bg-[var(--bg-surface)] p-5 font-mono text-xs">
+                            <div>
+                              <dt className="text-[10px] uppercase tracking-[0.1em] text-[var(--fg-muted)]">
+                                Scheduled
+                              </dt>
+                              <dd className="mt-1 tabular-nums">{selectedTask.scheduledDate}</dd>
                             </div>
-                            <div className="flex items-center gap-3">
-                              <span className="inline-flex items-center gap-1 font-mono text-xs tabular-nums text-[var(--fg-secondary)]">
-                                <Clock className="h-3.5 w-3.5" aria-hidden="true" />
-                                {task.estimatedMinutes}m
-                              </span>
-                              <Button
-                                variant="secondary"
-                                size="sm"
-                                onClick={() => openTask(task)}
+                            <div>
+                              <dt className="text-[10px] uppercase tracking-[0.1em] text-[var(--fg-muted)]">
+                                Estimate
+                              </dt>
+                              <dd className="mt-1 tabular-nums">{selectedTask.estimatedMinutes} min</dd>
+                            </div>
+                            <div>
+                              <dt className="text-[10px] uppercase tracking-[0.1em] text-[var(--fg-muted)]">
+                                Day / Goal
+                              </dt>
+                              <dd className="mt-1">Day {selectedTask.dayIndex}</dd>
+                            </div>
+                            <div>
+                              <dt className="text-[10px] uppercase tracking-[0.1em] text-[var(--fg-muted)]">
+                                Moves
+                              </dt>
+                              <dd className="mt-1 tabular-nums">{selectedTask.rescheduleCount}</dd>
+                            </div>
+                          </dl>
+
+                          <div className="mt-7">
+                            <p className="font-mono text-[10px] uppercase tracking-[0.1em] text-[var(--fg-muted)]">
+                              [ STUDY CHECKLIST ]
+                            </p>
+                            <ul className="mt-3 divide-y divide-[var(--border-subtle)] rounded-[13.5px] bg-[var(--bg-surface)] px-4">
+                              {selectedTask.resources.map((item) => (
+                                <li key={item} className="py-3 text-sm">
+                                  {item}
+                                </li>
+                              ))}
+                            </ul>
+                          </div>
+
+                          <div className="mt-7">
+                            <Label htmlFor="drawer-reschedule-date">Reschedule date</Label>
+                            <div className="mt-2 flex gap-2">
+                              <Input
+                                id="drawer-reschedule-date"
+                                type="date"
+                                value={moveDate}
+                                onChange={(e) => setMoveDate(e.target.value)}
+                              />
+                              <MagneticButton
+                                onClick={applyReschedule}
+                                className="h-11 shrink-0 border border-[var(--border-strong)] bg-transparent px-4 text-[var(--fg-primary)]"
                               >
-                                Details
-                              </Button>
-                            </div>
-                          </CardTile>
-                        ))}
-                      </div>
-                    )}
-                  </Tabs.Content>
-                </Tabs.Root>
-
-                {/* Task Detail Drawer / Dialog */}
-                <Dialog.Root
-                  open={Boolean(selectedTask)}
-                  onOpenChange={(open) => {
-                    if (!open) setSelectedTask(null);
-                  }}
-                >
-                  <Dialog.Portal>
-                    <Dialog.Overlay className="fixed inset-0 z-50 bg-black/45 backdrop-blur-[2px]" />
-                    <Dialog.Content className="fixed inset-y-0 right-0 z-50 flex w-full max-w-[440px] flex-col justify-between overflow-y-auto border-l border-[var(--border-subtle)] bg-[var(--bg-primary)] p-6">
-                      {selectedTask ? (
-                        <>
-                          <div>
-                            <div className="flex items-start justify-between gap-3">
-                              <div className="flex flex-wrap items-center gap-2">
-                                <Badge tone={statusTone(selectedTask.status)}>
-                                  {selectedTask.status}
-                                </Badge>
-                                <Badge tone="neutral">{selectedTask.topicTag}</Badge>
-                              </div>
-                              <Dialog.Close asChild>
-                                <Button
-                                  variant="ghost"
-                                  size="sm"
-                                  aria-label="Close task details"
-                                  className="h-8 w-8 px-0"
-                                >
-                                  <X className="h-4 w-4" aria-hidden="true" />
-                                </Button>
-                              </Dialog.Close>
-                            </div>
-
-                            <Dialog.Title className="mt-5 text-2xl font-bold tracking-[-0.025em]">
-                              {selectedTask.title}
-                            </Dialog.Title>
-                            <Dialog.Description className="mt-2 text-sm leading-[1.6] text-[var(--fg-secondary)]">
-                              {selectedTask.summary}
-                            </Dialog.Description>
-
-                            <dl className="mt-6 grid grid-cols-2 gap-3 rounded-[13.5px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4">
-                              <div>
-                                <dt className="font-mono text-[10px] uppercase tracking-[0.1em] text-[var(--fg-muted)]">
-                                  Day / Goal
-                                </dt>
-                                <dd className="mt-1 font-mono text-xs">
-                                  Day {selectedTask.dayIndex} · {selectedTask.goalTitle}
-                                </dd>
-                              </div>
-                              <div>
-                                <dt className="font-mono text-[10px] uppercase tracking-[0.1em] text-[var(--fg-muted)]">
-                                  Estimate
-                                </dt>
-                                <dd className="mt-1 font-mono text-xs tabular-nums">
-                                  {selectedTask.estimatedMinutes} min
-                                </dd>
-                              </div>
-                              <div>
-                                <dt className="font-mono text-[10px] uppercase tracking-[0.1em] text-[var(--fg-muted)]">
-                                  Scheduled
-                                </dt>
-                                <dd className="mt-1 font-mono text-xs tabular-nums">
-                                  {selectedTask.scheduledDate}
-                                </dd>
-                              </div>
-                              <div>
-                                <dt className="font-mono text-[10px] uppercase tracking-[0.1em] text-[var(--fg-muted)]">
-                                  Reschedules
-                                </dt>
-                                <dd className="mt-1 font-mono text-xs tabular-nums">
-                                  {selectedTask.rescheduleCount}
-                                </dd>
-                              </div>
-                            </dl>
-
-                            <div className="mt-6">
-                              <p className="font-mono text-[11px] uppercase tracking-[0.1em] text-[var(--fg-muted)]">
-                                Study checklist
-                              </p>
-                              <ul className="mt-2.5 space-y-2">
-                                {selectedTask.resources.map((item) => (
-                                  <li
-                                    key={item}
-                                    className="rounded-[6px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2 text-xs text-[var(--fg-primary)]"
-                                  >
-                                    {item}
-                                  </li>
-                                ))}
-                              </ul>
-                            </div>
-
-                            <div className="mt-6 border-t border-[var(--border-subtle)] pt-5">
-                              <Label htmlFor="reschedule-date">Reschedule date</Label>
-                              <div className="mt-2 flex gap-2">
-                                <Input
-                                  id="reschedule-date"
-                                  type="date"
-                                  value={moveDate}
-                                  onChange={(e) => setMoveDate(e.target.value)}
-                                />
-                                <Button
-                                  variant="secondary"
-                                  size="md"
-                                  onClick={applyReschedule}
-                                >
-                                  <Calendar className="h-3.5 w-3.5" aria-hidden="true" />
-                                  Move
-                                </Button>
-                              </div>
+                                <Calendar className="h-3.5 w-3.5" aria-hidden="true" />
+                                Move
+                              </MagneticButton>
                             </div>
                           </div>
+                        </div>
 
-                          <div className="mt-8 flex flex-wrap gap-2 border-t border-[var(--border-subtle)] pt-5">
-                            <Button
-                              variant="primary"
-                              size="md"
-                              className="flex-1"
-                              onClick={() =>
-                                applyStatus(selectedTask.status === "done" ? "pending" : "done")
-                              }
-                            >
-                              <Check className="h-4 w-4" aria-hidden="true" />
-                              {selectedTask.status === "done" ? "Mark pending" : "Mark done"}
-                            </Button>
-                            <Button
-                              variant="secondary"
-                              size="md"
-                              onClick={() => applyStatus("skipped")}
-                            >
-                              Skip
-                            </Button>
-                          </div>
-                        </>
-                      ) : null}
-                    </Dialog.Content>
-                  </Dialog.Portal>
-                </Dialog.Root>
+                        <div className="mt-8 flex gap-2.5 border-t border-[var(--border-subtle)] pt-5">
+                          <MagneticButton
+                            onClick={() =>
+                              applyStatus(selectedTask.status === "done" ? "pending" : "done")
+                            }
+                            className="h-12 flex-1 bg-[var(--fg-primary)] text-[var(--bg-primary)]"
+                          >
+                            <Check className="h-4 w-4" aria-hidden="true" />
+                            {selectedTask.status === "done" ? "Mark pending" : "Mark done"}
+                          </MagneticButton>
+                          <MagneticButton
+                            onClick={() => applyStatus("skipped")}
+                            className="h-12 border border-[var(--border-strong)] bg-transparent px-5 text-[var(--fg-primary)]"
+                          >
+                            Skip
+                          </MagneticButton>
+                        </div>
+                      </motion.aside>
+                    </>
+                  ) : null}
+                </AnimatePresence>
               </div>
             );
           })()

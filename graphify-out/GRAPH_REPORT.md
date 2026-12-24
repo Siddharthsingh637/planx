@@ -1,24 +1,24 @@
 # Graph Report - plan-x  (2026-12-24)
 
 ## Corpus Check
-- 100 files · ~27,409 words
+- 101 files · ~29,496 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 8 file(s) not represented in the graph (top: (none) 4, .example 1, .ini 1)
 
 ## Summary
-- 710 nodes · 1250 edges · 46 communities (31 shown, 15 thin omitted)
+- 722 nodes · 1263 edges · 45 communities (30 shown, 15 thin omitted)
 - Extraction: 99% EXTRACTED · 1% INFERRED · 0% AMBIGUOUS · INFERRED: 7 edges (avg confidence: 0.92)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `f399675d`
+- Built from commit: `bf55ed2e`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
 ## Community Hubs (Navigation)
 - env.py
 - PlanX — Backend Architecture
-- onboarding/page.tsx
+- plan/page.tsx
 - ui/package.json
 - types/package.json
 - compilerOptions
@@ -33,7 +33,7 @@
 - PlanX — Design Theme
 - scripts
 - types/src/index.ts
-- plan/page.tsx
+- react@^19.1.0
 - use-speech.ts
 - web/tsconfig.json
 - scripts
@@ -41,34 +41,33 @@
 - About PlanX
 - PlanX — Engineering Rules & Context
 - ui/tsconfig.json
-- app/page.tsx
+- ref_react
 - ui/src/index.ts
 - @planx/types@workspace:*
-- @radix-ui/react-dialog
+- clsx@^2.1.1
 - postcss.config.mjs
 - .claude/CLAUDE.md
 - pnpm-workspace.yaml
 - planx-api
 - @planx/ui@workspace:*
-- health-status.tsx
+- layout.tsx
 - Reference Analysis — Visual Grammar & Motion Mapping
 - 2026-12-24 — Rebuild Start: Reference Analysis & Token System
 - framer-motion
-- gsap
 - @radix-ui/react-switch
 - @radix-ui/react-tabs
 
 ## God Nodes (most connected - your core abstractions)
-1. `lucide-react` - 24 edges
-2. `useUIStore` - 23 edges
-3. `cn()` - 22 edges
+1. `cn()` - 26 edges
+2. `useUIStore` - 25 edges
+3. `lucide-react` - 21 edges
 4. `PlanPage()` - 20 edges
 5. `next` - 19 edges
 6. `DashboardPage()` - 17 edges
 7. `compilerOptions` - 17 edges
 8. `AssistantConsole()` - 15 edges
-9. `addDays()` - 14 edges
-10. `AppShell()` - 14 edges
+9. `MagneticButton()` - 14 edges
+10. `addDays()` - 14 edges
 
 ## Surprising Connections (you probably didn't know these)
 - `Assistant Design (Typed User-Scoped Tools)` --references--> `LLMProvider`  [INFERRED]
@@ -79,13 +78,13 @@
   docs/BACKEND_ARCHITECTURE.md → apps/api/app/providers/gemini.py
 - `Module Structure` --references--> `LLMProvider`  [INFERRED]
   docs/BACKEND_ARCHITECTURE.md → apps/api/app/providers/llm.py
-- `BrandMark()` --calls--> `cn()`  [EXTRACTED]
-  apps/web/src/components/brand-mark.tsx → packages/ui/src/cn.ts
+- `AssistantOrb()` --calls--> `cn()`  [EXTRACTED]
+  apps/web/src/components/assistant/assistant-orb.tsx → packages/ui/src/cn.ts
 
 ## Import Cycles
 - None detected.
 
-## Communities (46 total, 15 thin omitted)
+## Communities (45 total, 15 thin omitted)
 
 ### Community 0 - "env.py"
 Cohesion: 0.05
@@ -95,9 +94,9 @@ Nodes (11): do_run_migrations(), run_async_migrations(), run_migrations_offline(
 Cohesion: 0.06
 Nodes (25): GeminiProvider, LLMProvider, LLMResponse, LLMUsage, AI Token Budgets & Caching, Assistant Design (Typed User-Scoped Tools), Authentication Flow (OAuth 2.0 + Secure Sessions), Database Schema Draft (+17 more)
 
-### Community 2 - "onboarding/page.tsx"
-Cohesion: 0.11
-Nodes (22): AssistantPage(), LoginPage(), SettingsPage(), TIMEZONES, SignupPage(), AppShell(), NAV_ITEMS, AssistantConsole() (+14 more)
+### Community 2 - "plan/page.tsx"
+Cohesion: 0.06
+Nodes (47): nextConfig, AssistantPage(), DashboardPage(), TaskRow(), LoginPage(), NotFound(), GOAL_TYPES, OnboardingPage() (+39 more)
 
 ### Community 3 - "ui/package.json"
 Cohesion: 0.07
@@ -137,7 +136,7 @@ Nodes (17): dependsOn, outputs, cache, persistent, cache, dependsOn, $schema, ta
 
 ### Community 12 - "dependencies"
 Cohesion: 0.12
-Nodes (17): dependencies, class-variance-authority@^0.7.1, lenis@^1.3.32, lucide-react@^0.503.0, next@^15.5.0, @radix-ui/react-accordion@^1.3.6, react@^19.1.0, react-dom@^19.1.0 (+9 more)
+Nodes (17): dependencies, class-variance-authority@^0.7.1, gsap@^3.15.1, lenis@^1.3.32, lucide-react@^0.503.0, next@^15.5.0, @radix-ui/react-dialog@^1.3.6, react-dom@^19.1.0 (+9 more)
 
 ### Community 13 - "devDependencies"
 Cohesion: 0.12
@@ -152,12 +151,8 @@ Cohesion: 0.17
 Nodes (11): name, private, scripts, build, dev, format, lint, openapi (+3 more)
 
 ### Community 16 - "types/src/index.ts"
-Cohesion: 0.10
-Nodes (35): APP_SNAPSHOT_KEY, dataClient, readSnapshot(), findBestMatchingTask(), MockAssistantResult, normalize(), runMockAssistant(), accentForCategory() (+27 more)
-
-### Community 17 - "plan/page.tsx"
-Cohesion: 0.11
-Nodes (23): DashboardPage(), TaskRow(), GOAL_TYPES, OnboardingPage(), WEEKDAYS, PlanPage(), statusTone(), DashboardSkeleton() (+15 more)
+Cohesion: 0.09
+Nodes (40): dataClient, readSnapshot(), addDays(), getIsoWeekday(), getTodayDateString(), getWeekDates(), findBestMatchingTask(), MockAssistantResult (+32 more)
 
 ### Community 18 - "use-speech.ts"
 Cohesion: 0.20
@@ -187,21 +182,17 @@ Nodes (4): graphify, Permanent Rules, PlanX — Engineering Rules & Context, Qui
 Cohesion: 0.40
 Nodes (4): exclude, extends, include, @planx/config/tsconfig/react-library.json
 
-### Community 25 - "app/page.tsx"
-Cohesion: 0.08
-Nodes (30): nextConfig, NotFound(), HomePage(), BrandMark(), DarkFooter(), ACCENT_HEX, DraggableGallerySection(), FAQ_ITEMS (+22 more)
+### Community 25 - "ref_react"
+Cohesion: 0.07
+Nodes (38): HomePage(), AssistantOrb(), STATE_ACCENT, STATE_LABEL, DarkFaqSection(), FAQ_CARDS, FEATURED_ROWS, FeaturedPlanStrips() (+30 more)
 
 ### Community 30 - "ui/src/index.ts"
-Cohesion: 0.16
-Nodes (20): Badge(), BadgeProps, badgeVariants, Button(), ButtonProps, buttonVariants, Card(), CardTile() (+12 more)
+Cohesion: 0.12
+Nodes (25): metadata, StatusPage(), HealthStatus(), fetchHealth(), HealthResponse, Badge(), BadgeProps, badgeVariants (+17 more)
 
-### Community 32 - "@radix-ui/react-dialog"
-Cohesion: 0.33
-Nodes (4): clsx@^2.1.1, @radix-ui/react-dialog@^1.3.6, clsx, @radix-ui/react-dialog
-
-### Community 39 - "health-status.tsx"
-Cohesion: 0.15
-Nodes (12): @tanstack/react-query@^5.74.0, geistMono, geistSans, metadata, RootLayout(), metadata, StatusPage(), HealthStatus() (+4 more)
+### Community 39 - "layout.tsx"
+Cohesion: 0.32
+Nodes (5): geistMono, geistSans, metadata, RootLayout(), Providers()
 
 ### Community 40 - "Reference Analysis — Visual Grammar & Motion Mapping"
 Cohesion: 0.29
@@ -211,25 +202,29 @@ Nodes (6): 1. Measured Type Scale, 2. Spacing, Radii & Grid, 3. Color & Scene In
 Cohesion: 0.33
 Nodes (5): 2026-12-24 — Rebuild Start: Reference Analysis & Token System, Decisions, Done, PlanX — Progress Log, Rebuild Checklist (Reference-Calibrated)
 
+### Community 44 - "@radix-ui/react-switch"
+Cohesion: 0.33
+Nodes (4): @radix-ui/react-accordion@^1.3.6, @radix-ui/react-switch@^1.4.6, @radix-ui/react-accordion, @radix-ui/react-switch
+
 ## Knowledge Gaps
 - **4 isolated node(s):** `@planx/config/tsconfig/nextjs.json`, `@planx/config/tsconfig/base.json`, `@planx/config/tsconfig/react-library.json`, `planx-api`
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 329 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 335 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
 - **15 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `lucide-react` connect `app/page.tsx` to `onboarding/page.tsx`, `health-status.tsx`, `dependencies`, `devDependencies`, `plan/page.tsx`?**
-  _High betweenness centrality (0.032) - this node is a cross-community bridge._
+- **Why does `lucide-react` connect `plan/page.tsx` to `ref_react`, `dependencies`, `devDependencies`, `ui/src/index.ts`?**
+  _High betweenness centrality (0.028) - this node is a cross-community bridge._
 - **What connects `@planx/config/tsconfig/nextjs.json`, `@planx/config/tsconfig/base.json`, `@planx/config/tsconfig/react-library.json` to the rest of the system?**
   _4 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `env.py` be split into smaller, more focused modules?**
   _Cohesion score 0.054693877551020405 - nodes in this community are weakly interconnected._
-- **Why does `next` connect `app/page.tsx` to `onboarding/page.tsx`, `health-status.tsx`, `dependencies`, `devDependencies`, `plan/page.tsx`?**
+- **Why does `next` connect `plan/page.tsx` to `layout.tsx`, `dependencies`, `devDependencies`, `ref_react`, `ui/src/index.ts`?**
   _High betweenness centrality (0.022) - this node is a cross-community bridge._
 - **Should `PlanX — Backend Architecture` be split into smaller, more focused modules?**
   _Cohesion score 0.05832147937411095 - nodes in this community are weakly interconnected._
-- **Why does `dependencies` connect `dependencies` to `@radix-ui/react-dialog`, `@planx/ui@workspace:*`, `health-status.tsx`, `framer-motion`, `gsap`, `@radix-ui/react-switch`, `devDependencies`, `@radix-ui/react-tabs`, `@planx/types@workspace:*`?**
-  _High betweenness centrality (0.009) - this node is a cross-community bridge._
-- **Should `onboarding/page.tsx` be split into smaller, more focused modules?**
-  _Cohesion score 0.10707070707070707 - nodes in this community are weakly interconnected._
+- **Why does `useUIStore` connect `plan/page.tsx` to `ref_react`, `ui/src/index.ts`, `layout.tsx`?**
+  _High betweenness centrality (0.012) - this node is a cross-community bridge._
+- **Should `plan/page.tsx` be split into smaller, more focused modules?**
+  _Cohesion score 0.06225520511234797 - nodes in this community are weakly interconnected._

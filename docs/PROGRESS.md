@@ -14,9 +14,9 @@
 - [x] Landing 8: `--scene-dark: 100%` inversion + oversized FAQ cards
 - [x] Landing 9: Full-bleed overlapping black footer + oversized CTA + shifting menu + `PLANX` wordmark
 - [ ] Playwright contact sheet comparison at `1440px` and `390px`
-- [ ] Dashboard: Floating pill nav, giant `TODAY` date, animated progress ring, hairline rows, stroke check, drag reorder
-- [ ] Plan view: Week strip + timeline + shared-layout task detail drawer
-- [ ] Assistant: 4-state animated orb + word-by-word streaming transcript + mono controls
+- [x] Dashboard: Floating pill nav, giant `TODAY` date, animated progress ring, hairline rows, stroke check, drag reorder
+- [x] Plan view: Week strip + timeline + shared-layout task detail drawer
+- [x] Assistant: 4-state animated orb + word-by-word streaming transcript + mono controls
 - [ ] Final pass: reduced motion, AA contrast, keyboard/ARIA, mobile, lint/typecheck/build
 
 ---

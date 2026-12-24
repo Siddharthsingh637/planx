@@ -1,29 +1,19 @@
 "use client";
 
-import { Badge, Button, Card } from "@planx/ui";
-import {
-  CalendarDays,
-  CheckSquare,
-  LogOut,
-  Mic,
-  Plus,
-  Settings,
-} from "lucide-react";
+import { Badge, Card } from "@planx/ui";
+import { LogOut, Moon, Plus, Sun } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import type { ReactNode } from "react";
 import { FloatingAssistant } from "@/components/assistant/assistant-floating-panel";
-import { BrandMark } from "@/components/brand-mark";
-import { ThemeToggle } from "@/components/theme-toggle";
-import { useAppSnapshot } from "@/hooks/use-planx-data";
-import { DEFAULT_TIMEZONE } from "@/lib/date";
+import { MagneticButton } from "@/components/ui/magnetic-button";
 import { useUIStore } from "@/stores/ui-store";
 
 const NAV_ITEMS = [
-  { href: "/dashboard", label: "Today", icon: CheckSquare },
-  { href: "/plan", label: "Plan", icon: CalendarDays },
-  { href: "/assistant", label: "Assistant", icon: Mic },
-  { href: "/settings", label: "Settings", icon: Settings },
+  { href: "/dashboard", label: "Today" },
+  { href: "/plan", label: "Plan" },
+  { href: "/assistant", label: "Assistant" },
+  { href: "/settings", label: "Settings" },
 ];
 
 export function AppShell({
@@ -37,47 +27,62 @@ export function AppShell({
   const router = useRouter();
   const hydrated = useUIStore((state) => state.hydrated);
   const isAuthenticated = useUIStore((state) => state.isAuthenticated);
+  const theme = useUIStore((state) => state.theme);
+  const toggleTheme = useUIStore((state) => state.toggleTheme);
   const signInMock = useUIStore((state) => state.signInMock);
   const signOutMock = useUIStore((state) => state.signOutMock);
-  const { data } = useAppSnapshot();
-
-  const timezone = data?.user.timezone ?? DEFAULT_TIMEZONE;
 
   if (!hydrated) {
     return (
-      <div className="min-h-screen bg-[var(--bg-primary)] px-5 py-8 md:px-10">
-        <div className="mx-auto max-w-[1200px] font-mono text-xs uppercase tracking-[0.1em] text-[var(--fg-muted)]">
-          Loading workspace…
-        </div>
+      <div className="min-h-screen bg-[var(--bg-primary)] px-[var(--page-padding)] py-10">
+        <p className="font-mono text-[11px] uppercase tracking-[0.1em] text-[var(--fg-muted)]">
+          [ LOADING WORKSPACE ]
+        </p>
       </div>
     );
   }
 
   if (!isAuthenticated) {
     return (
-      <div className="flex min-h-screen flex-col justify-between bg-[var(--bg-primary)] px-5 py-8 md:px-10">
+      <div className="flex min-h-screen flex-col justify-between bg-[var(--bg-primary)] px-[var(--page-padding)] py-8">
         <div className="flex items-center justify-between">
-          <BrandMark />
-          <ThemeToggle compact />
+          <Link
+            href="/"
+            className="font-sans text-[19px] font-bold uppercase tracking-[-0.045em]"
+          >
+            PlanX
+          </Link>
+          <button
+            type="button"
+            onClick={toggleTheme}
+            aria-label="Toggle theme"
+            className="px-btn inline-flex h-10 w-10 items-center justify-center rounded-[6px] border border-[var(--border-subtle)] bg-[var(--bg-surface)]"
+          >
+            {theme === "light" ? <Moon className="h-4 w-4" /> : <Sun className="h-4 w-4" />}
+          </button>
         </div>
-        <main className="mx-auto my-auto max-w-md py-12">
-          <Card className="p-7 text-center">
-            <Badge tone="yellow">Mocked session</Badge>
-            <h1 className="mt-4 text-2xl font-bold uppercase tracking-[-0.03em]">
-              Sign in to view your workspace
+
+        <main className="mx-auto my-auto w-full max-w-md py-12">
+          <Card className="p-8 text-center">
+            <Badge tone="yellow">MOCKED SESSION</Badge>
+            <h1 className="mt-5 font-sans text-3xl font-bold uppercase leading-[0.94] tracking-[-0.04em]">
+              Open workspace
             </h1>
-            <p className="mt-2.5 text-sm leading-[1.6] text-[var(--fg-secondary)]">
-              App pages sit behind a mocked login. Sign in normally or continue directly
-              into the local demo dataset.
+            <p className="mt-3 text-sm leading-[1.6] text-[var(--fg-secondary)]">
+              App pages sit behind a mocked login. Jump directly into the local demo
+              workspace or sign in on the login page.
             </p>
-            <div className="mt-6 flex flex-col gap-2.5">
-              <Button variant="primary" size="lg" onClick={() => signInMock()}>
+            <div className="mt-7 flex flex-col gap-2.5">
+              <MagneticButton
+                onClick={() => signInMock()}
+                className="h-12 w-full bg-[var(--fg-primary)] text-[var(--bg-primary)]"
+              >
                 Continue as demo user
-              </Button>
+              </MagneticButton>
               <Link href="/login">
-                <Button variant="secondary" size="md" className="w-full">
-                  Go to login page
-                </Button>
+                <MagneticButton className="h-11 w-full border border-[var(--border-strong)] bg-transparent text-[var(--fg-primary)]">
+                  Go to login
+                </MagneticButton>
               </Link>
             </div>
           </Card>
@@ -88,102 +93,116 @@ export function AppShell({
   }
 
   return (
-    <div className="flex min-h-screen flex-col bg-[var(--bg-primary)] md:flex-row">
-      {/* Desktop Sidebar */}
-      <aside className="hidden w-60 shrink-0 flex-col justify-between border-r border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 md:flex">
-        <div>
-          <BrandMark href="/dashboard" />
-          <nav aria-label="Workspace" className="mt-8 space-y-1">
-            {NAV_ITEMS.map((item) => {
-              const Icon = item.icon;
-              const active = pathname === item.href;
-              return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  aria-current={active ? "page" : undefined}
-                  className={`flex items-center gap-3 rounded-[6px] px-3 py-2.5 font-mono text-[11px] font-medium uppercase tracking-[0.08em] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-blue)] ${
-                    active
-                      ? "bg-[var(--fg-primary)] text-[var(--bg-primary)]"
-                      : "text-[var(--fg-secondary)] hover:bg-[var(--bg-elevated)] hover:text-[var(--fg-primary)]"
-                  }`}
-                >
-                  <Icon className="h-4 w-4" aria-hidden="true" />
-                  <span>{item.label}</span>
-                </Link>
-              );
-            })}
-          </nav>
+    <div className="px-scene min-h-screen bg-[var(--bg-primary)] text-[var(--fg-primary)]">
+      {/* Top edge wordmark (left) and actions (right) */}
+      <header className="pointer-events-none fixed inset-x-0 top-0 z-40 flex items-center justify-between px-[var(--page-padding)] py-4 md:py-5">
+        <Link
+          href="/dashboard"
+          className="pointer-events-auto inline-flex h-[46px] items-center gap-2.5 rounded-[6px] px-1 font-sans text-[19px] font-bold uppercase tracking-[-0.045em] text-[var(--fg-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-blue)]"
+        >
+          <span
+            aria-hidden="true"
+            className="inline-flex h-6 w-6 items-center justify-center rounded-[5px] bg-[var(--fg-primary)] text-[var(--bg-primary)]"
+          >
+            <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" fill="none">
+              <path
+                d="M3 3h6.5a3 3 0 0 1 0 6H3V3Z"
+                stroke="currentColor"
+                strokeWidth="2.1"
+                strokeLinejoin="round"
+              />
+              <path
+                d="M3 9v4M9.5 9 13 13"
+                stroke="currentColor"
+                strokeWidth="2.1"
+                strokeLinecap="round"
+              />
+            </svg>
+          </span>
+          <span>PlanX</span>
+        </Link>
 
-          <Link href="/onboarding" className="mt-6 block">
-            <Button variant="secondary" size="sm" className="w-full">
-              <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-              New goal
-            </Button>
-          </Link>
-        </div>
-
-        <div className="space-y-3 border-t border-[var(--border-subtle)] pt-4">
-          <div className="px-1">
-            <p className="font-mono text-[10px] uppercase tracking-[0.1em] text-[var(--fg-muted)]">
-              Timezone
-            </p>
-            <p className="mt-0.5 font-mono text-[11px] text-[var(--fg-primary)]">{timezone}</p>
-          </div>
-          <div className="flex items-center justify-between gap-2">
-            <ThemeToggle compact />
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => {
-                signOutMock();
-                router.push("/");
-              }}
-              aria-label="Sign out"
-            >
-              <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Sign out</span>
-            </Button>
-          </div>
-        </div>
-      </aside>
-
-      {/* Mobile Top Header */}
-      <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-[var(--border-subtle)] bg-[var(--bg-primary)]/95 px-4 backdrop-blur-md md:hidden">
-        <BrandMark href="/dashboard" />
-        <div className="flex items-center gap-1.5">
-          <Link href="/onboarding">
-            <Button variant="secondary" size="sm" className="h-8 px-2.5">
+        <div className="pointer-events-auto flex items-center gap-2">
+          <Link href="/onboarding" className="hidden sm:inline-flex">
+            <MagneticButton className="h-[42px] border border-[var(--border-subtle)] bg-[var(--scene-nav)] px-3.5 text-[var(--fg-primary)] backdrop-blur-[16px]">
               <Plus className="h-3.5 w-3.5" aria-hidden="true" />
               Goal
-            </Button>
+            </MagneticButton>
           </Link>
-          <ThemeToggle compact />
+
+          <button
+            type="button"
+            onClick={toggleTheme}
+            aria-label={`Switch to ${theme === "light" ? "dark" : "light"} mode`}
+            className="px-btn inline-flex h-[42px] w-[42px] items-center justify-center rounded-[6px] border border-[var(--border-subtle)] bg-[var(--scene-nav)] text-[var(--fg-primary)] backdrop-blur-[16px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-blue)]"
+          >
+            {theme === "light" ? (
+              <Moon className="h-4 w-4" aria-hidden="true" />
+            ) : (
+              <Sun className="h-4 w-4" aria-hidden="true" />
+            )}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              signOutMock();
+              router.push("/");
+            }}
+            aria-label="Sign out"
+            className="px-btn inline-flex h-[42px] w-[42px] items-center justify-center rounded-[6px] border border-[var(--border-subtle)] bg-[var(--scene-nav)] text-[var(--fg-primary)] backdrop-blur-[16px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-blue)]"
+          >
+            <LogOut className="h-4 w-4" aria-hidden="true" />
+          </button>
         </div>
       </header>
 
-      {/* Main Content */}
-      <main className="min-w-0 flex-1 pb-24 md:pb-10">{children}</main>
-
-      {/* Mobile Bottom Nav */}
+      {/* Matching centered floating glass pill nav (desktop) */}
       <nav
-        aria-label="Mobile workspace"
-        className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-4 border-t border-[var(--border-subtle)] bg-[var(--bg-primary)]/95 px-2 py-2 backdrop-blur-md md:hidden"
+        aria-label="Workspace"
+        className="fixed top-5 left-1/2 z-40 hidden h-[46px] -translate-x-1/2 items-center gap-7 rounded-[6px] border border-[var(--border-subtle)] bg-[var(--scene-nav)] px-6 backdrop-blur-[16px] md:flex"
       >
         {NAV_ITEMS.map((item) => {
-          const Icon = item.icon;
           const active = pathname === item.href;
           return (
             <Link
               key={item.href}
               href={item.href}
               aria-current={active ? "page" : undefined}
-              className={`flex flex-col items-center gap-1 rounded-[6px] py-1.5 font-mono text-[10px] uppercase tracking-[0.06em] ${
-                active ? "text-[var(--accent-blue)]" : "text-[var(--fg-muted)]"
+              className={`px-link-sweep whitespace-nowrap font-mono text-[12px] font-medium uppercase leading-none tracking-[-0.01em] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-blue)] rounded-[3px] ${
+                active
+                  ? "text-[var(--fg-primary)]"
+                  : "text-[var(--fg-muted)] hover:text-[var(--fg-primary)]"
               }`}
             >
-              <Icon className="h-4 w-4" aria-hidden="true" />
-              <span>{item.label}</span>
+              {active ? `[ ${item.label} ]` : item.label}
+            </Link>
+          );
+        })}
+      </nav>
+
+      {/* Main content */}
+      <main className="min-h-screen pt-20 pb-28 md:pt-28 md:pb-16">{children}</main>
+
+      {/* Mobile bottom floating glass nav */}
+      <nav
+        aria-label="Mobile workspace"
+        className="fixed inset-x-3 bottom-3 z-30 grid grid-cols-4 rounded-[10px] border border-[var(--border-subtle)] bg-[var(--scene-nav)] p-1.5 backdrop-blur-[16px] md:hidden"
+      >
+        {NAV_ITEMS.map((item) => {
+          const active = pathname === item.href;
+          return (
+            <Link
+              key={item.href}
+              href={item.href}
+              aria-current={active ? "page" : undefined}
+              className={`flex items-center justify-center rounded-[6px] py-2.5 font-mono text-[10px] font-medium uppercase tracking-[0.06em] ${
+                active
+                  ? "bg-[var(--fg-primary)] text-[var(--bg-primary)]"
+                  : "text-[var(--fg-muted)]"
+              }`}
+            >
+              {item.label}
             </Link>
           );
         })}
