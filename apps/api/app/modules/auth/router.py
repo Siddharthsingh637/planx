@@ -4,6 +4,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query, Request, Response
 from fastapi.responses import RedirectResponse
+from pydantic import BaseModel
 
 from app.core.errors import APIError, ErrorResponse, handle_api_error
 from app.modules.auth import service
@@ -158,3 +159,25 @@ async def google_callback(
 
     response.delete_cookie(GOOGLE_STATE_COOKIE, secure=True, httponly=True, samesite="lax")
     return response
+
+
+class AuthProviders(BaseModel):
+    google: bool
+    planner: bool
+    assistant: bool
+    live: bool
+
+
+@router.get("/providers")
+async def auth_providers(request: Request) -> AuthProviders:
+    settings = auth_settings(request)
+    return AuthProviders(
+        google=request.app.state.google_provider is not None,
+        planner=bool(
+            settings.openrouter_api_key.get_secret_value() and settings.openrouter_model_planner
+        ),
+        assistant=bool(
+            settings.openrouter_api_key.get_secret_value() and settings.openrouter_model_assistant
+        ),
+        live=bool(settings.gemini_api_key and settings.gemini_live_model),
+    )

@@ -49,3 +49,12 @@ async def set_active_plan(db: AsyncSession, user_id: UUID, plan_id: UUID) -> UUI
         user = await _lock_user(db, user_id)
         user.active_plan_id = plan.id
         return plan.id
+
+
+async def change_plan_selection(
+    db: AsyncSession, user_id: UUID, selected: UUID | None, *, only_if: UUID | None = None
+) -> None:
+    """Set the preference inside the caller's roadmap transaction."""
+    user = await _lock_user(db, user_id)
+    if only_if is None or user.active_plan_id == only_if:
+        user.active_plan_id = selected

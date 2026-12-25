@@ -40,6 +40,12 @@ class Settings(BaseSettings):
 
     gemini_api_key: str | None = Field(default=None, repr=False)
     gemini_model: str = "gemini-2.5-flash"
+    gemini_live_model: str = ""
+    openrouter_api_key: SecretStr = SecretStr("")
+    openrouter_base_url: str = "https://openrouter.ai/api/v1"
+    openrouter_model_planner: Annotated[str, Field(max_length=96)] = ""
+    openrouter_model_assistant: Annotated[str, Field(max_length=96)] = ""
+    ai_daily_token_limit: Annotated[int, Field(ge=1)] = 100_000
 
     @field_validator("cors_origins")
     @classmethod

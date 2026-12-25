@@ -51,7 +51,11 @@ async def require_json_origin(request: Request) -> None:
 
 
 async def enforce_auth_rate_limit(request: Request) -> None:
-    limiter = cast(RateLimiter, request.app.state.auth_limiter)
+    is_session_read = request.url.path in {"/api/v1/auth/me", "/api/v1/auth/providers"}
+    limiter = cast(
+        RateLimiter,
+        request.app.state.auth_read_limiter if is_session_read else request.app.state.auth_limiter,
+    )
     allowed, retry_after = limiter.check(request.client.host if request.client else "unknown")
     if not allowed:
         raise HTTPException(status_code=429, headers={"Retry-After": str(retry_after)})

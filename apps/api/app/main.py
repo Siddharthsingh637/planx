@@ -20,9 +20,15 @@ from app.core.errors import (
 )
 from app.core.http import HTTP_METHODS, RequestMetadataMiddleware, UnhandledErrorMiddleware
 from app.core.rate_limit import SlidingWindowRateLimiter
+from app.modules.assistant.router import router as assistant_router
 from app.modules.auth.oauth import build_google_provider
 from app.modules.auth.router import router as auth_router
+from app.modules.catalog.router import router as catalog_router
+from app.modules.plans.execution import router as execution_router
+from app.modules.plans.router import router as plans_router
+from app.modules.progress.router import router as progress_router
 from app.modules.users.router import router as users_router
+from app.modules.voice.router import router as voice_router
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -57,6 +63,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.session_secret = config.session_secret.get_secret_value() or token_urlsafe(32)
     app.state.google_provider = build_google_provider(config)
     app.state.auth_limiter = SlidingWindowRateLimiter(max_requests=10, window_seconds=60)
+    app.state.auth_read_limiter = SlidingWindowRateLimiter(max_requests=120, window_seconds=60)
 
     app.add_middleware(UnhandledErrorMiddleware)
     app.add_middleware(
@@ -72,6 +79,16 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(health_router)
     app.include_router(auth_router)
     app.include_router(users_router)
+    app.include_router(progress_router)
+    app.include_router(catalog_router)
+    app.include_router(voice_router)
+    errors: dict[int | str, dict[str, type[ErrorResponse]]] = {
+        422: {"model": ErrorResponse},
+        429: {"model": ErrorResponse},
+    }
+    app.include_router(plans_router, responses=errors)
+    app.include_router(assistant_router, responses=errors)
+    app.include_router(execution_router)
     return app
 
 

@@ -101,7 +101,7 @@ class SessionRecord(Base):
 
 
 class DSACatalogTopic(Base):
-    __tablename__ = "dsa_catalog_topics"
+    __tablename__ = "dsa_topics"
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     slug: Mapped[str] = mapped_column(Text, unique=True, nullable=False)
@@ -151,6 +151,8 @@ class Plan(Base):
     weak_topics: Mapped[list[str]] = mapped_column(ARRAY(Text), nullable=False, default=list)
     status: Mapped[str] = mapped_column(String(24), nullable=False, default="active")
     version: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
+    row_version: Mapped[int] = mapped_column(Integer, server_default="1")
+    archived_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     accent: Mapped[str] = mapped_column(String(24), nullable=False, default="blue")
     source_prompt: Mapped[str | None] = mapped_column(Text, nullable=True)
     llm_provider: Mapped[str | None] = mapped_column(String(64), nullable=True)
@@ -164,19 +166,26 @@ class Plan(Base):
     )
 
     phases: Mapped[list["Phase"]] = relationship(
-        back_populates="plan", cascade="all, delete-orphan"
+        back_populates="plan", cascade="all, delete-orphan", foreign_keys="Phase.plan_id"
     )
     days: Mapped[list["PlanDay"]] = relationship(
         back_populates="plan", cascade="all, delete-orphan"
     )
     revisions: Mapped[list["PlanRevision"]] = relationship(
-        back_populates="plan", cascade="all, delete-orphan"
+        back_populates="plan", cascade="all, delete-orphan", foreign_keys="PlanRevision.plan_id"
     )
 
 
 class Phase(Base):
     __tablename__ = "phases"
     __table_args__ = (
+        UniqueConstraint("user_id", "plan_id", "id", name="uq_phases_owner_plan_id"),
+        ForeignKeyConstraint(
+            ["user_id", "plan_id"],
+            ["plans.user_id", "plans.id"],
+            name="fk_phases_owned_plan",
+            ondelete="CASCADE",
+        ),
         UniqueConstraint("plan_id", "phase_index", name="uq_phase_plan_index"),
         CheckConstraint("start_day >= 1 AND end_day >= start_day", name="ck_phase_day_range"),
     )
@@ -196,12 +205,20 @@ class Phase(Base):
     end_day: Mapped[int] = mapped_column(Integer, nullable=False)
     accent: Mapped[str] = mapped_column(String(24), nullable=False, default="blue")
 
-    plan: Mapped[Plan] = relationship(back_populates="phases")
+    plan: Mapped[Plan] = relationship(back_populates="phases", foreign_keys=[plan_id])
 
 
 class PlanDay(Base):
     __tablename__ = "plan_days"
     __table_args__ = (
+        UniqueConstraint("user_id", "plan_id", "id", name="uq_days_owner_plan_id"),
+        UniqueConstraint("plan_id", "scheduled_date", name="uq_plan_date"),
+        ForeignKeyConstraint(
+            ["user_id", "plan_id", "phase_id"],
+            ["phases.user_id", "phases.plan_id", "phases.id"],
+            name="fk_days_owned_phase",
+            ondelete="CASCADE",
+        ),
         UniqueConstraint("plan_id", "day_number", name="uq_plan_day_number"),
         Index("ix_plan_days_user_date", "user_id", "scheduled_date"),
     )
@@ -229,6 +246,19 @@ class PlanDay(Base):
 class Task(Base):
     __tablename__ = "tasks"
     __table_args__ = (
+        UniqueConstraint("user_id", "plan_id", "id", name="uq_tasks_owner_plan_id"),
+        ForeignKeyConstraint(
+            ["user_id", "plan_id", "plan_day_id"],
+            ["plan_days.user_id", "plan_days.plan_id", "plan_days.id"],
+            name="fk_tasks_owned_day",
+            ondelete="CASCADE",
+        ),
+        ForeignKeyConstraint(
+            ["user_id", "plan_id", "phase_id"],
+            ["phases.user_id", "phases.plan_id", "phases.id"],
+            name="fk_tasks_owned_phase",
+            ondelete="CASCADE",
+        ),
         Index("ix_tasks_user_date_status", "user_id", "scheduled_date", "status"),
         Index("ix_tasks_plan_day_order", "plan_id", "day_number", "order_in_day"),
     )
@@ -247,7 +277,7 @@ class Task(Base):
         UUID(as_uuid=True), ForeignKey("plan_days.id", ondelete="CASCADE"), nullable=False
     )
     catalog_topic_id: Mapped[uuid.UUID | None] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("dsa_catalog_topics.id"), nullable=True
+        UUID(as_uuid=True), ForeignKey("dsa_topics.id"), nullable=True
     )
     title: Mapped[str] = mapped_column(Text, nullable=False)
     summary: Mapped[str] = mapped_column(Text, nullable=False, default="")
@@ -259,6 +289,7 @@ class Task(Base):
     estimated_minutes: Mapped[int] = mapped_column(Integer, nullable=False)
     status: Mapped[str] = mapped_column(String(24), nullable=False, default="pending")
     completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     reschedule_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     notes: Mapped[str] = mapped_column(Text, nullable=False, default="")
     resources: Mapped[list[str]] = mapped_column(ARRAY(Text), nullable=False, default=list)
@@ -272,7 +303,15 @@ class Task(Base):
 
 class PlanRevision(Base):
     __tablename__ = "plan_revisions"
-    __table_args__ = (UniqueConstraint("plan_id", "version", name="uq_plan_revision_version"),)
+    __table_args__ = (
+        UniqueConstraint("plan_id", "version", name="uq_plan_revision_version"),
+        ForeignKeyConstraint(
+            ["user_id", "plan_id"],
+            ["plans.user_id", "plans.id"],
+            name="fk_revisions_owned_plan",
+            ondelete="CASCADE",
+        ),
+    )
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     plan_id: Mapped[uuid.UUID] = mapped_column(
@@ -290,7 +329,7 @@ class PlanRevision(Base):
         DateTime(timezone=True), nullable=False, server_default=func.now()
     )
 
-    plan: Mapped[Plan] = relationship(back_populates="revisions")
+    plan: Mapped[Plan] = relationship(back_populates="revisions", foreign_keys=[plan_id])
 
 
 class AssistantMessage(Base):
@@ -305,19 +344,27 @@ class AssistantMessage(Base):
     content: Mapped[str] = mapped_column(Text, nullable=False)
     tool_name: Mapped[str | None] = mapped_column(String(64), nullable=True)
     tool_payload: Mapped[dict[str, Any] | None] = mapped_column(JSONB, nullable=True)
+    spoken_summary: Mapped[str | None] = mapped_column(Text)
+    rich_details: Mapped[list[str]] = mapped_column(ARRAY(Text), server_default="{}")
+    confirmation_json: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
+    confirmation_expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now()
     )
 
 
 class AIUsageLog(Base):
-    __tablename__ = "ai_usage_logs"
-    __table_args__ = (Index("ix_ai_usage_user_time", "user_id", "created_at"),)
+    __tablename__ = "ai_usage"
+    __table_args__ = (
+        Index("ix_ai_usage_user_time", "user_id", "created_at"),
+        Index("ix_ai_usage_user_endpoint_time", "user_id", "endpoint", "created_at"),
+    )
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     user_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False
     )
+    endpoint: Mapped[str] = mapped_column(Text, server_default="legacy")
     feature: Mapped[str] = mapped_column(String(48), nullable=False)
     provider: Mapped[str] = mapped_column(String(48), nullable=False)
     model: Mapped[str] = mapped_column(String(96), nullable=False)
@@ -345,3 +392,76 @@ class AICache(Base):
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now()
     )
+
+
+class TaskEvent(Base):
+    __tablename__ = "task_events"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["user_id", "plan_id", "task_id"],
+            ["tasks.user_id", "tasks.plan_id", "tasks.id"],
+            name="fk_events_owned_task",
+            ondelete="CASCADE",
+        ),
+        CheckConstraint(
+            "event_type IN ('done', 'status_changed', 'rescheduled')", name="ck_task_event_type"
+        ),
+        Index("ix_task_events_user_time", "user_id", "created_at"),
+        Index("ix_task_events_plan_time", "plan_id", "created_at"),
+        Index("ix_task_events_task_time", "task_id", "created_at"),
+    )
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    user_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False)
+    plan_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False)
+    task_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False)
+    event_type: Mapped[str] = mapped_column(Text)
+    from_status: Mapped[str | None] = mapped_column(Text)
+    to_status: Mapped[str | None] = mapped_column(Text)
+    from_date: Mapped[date | None] = mapped_column(Date)
+    to_date: Mapped[date | None] = mapped_column(Date)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class PlanDraft(Base):
+    __tablename__ = "plan_drafts"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["user_id", "saved_plan_id"],
+            ["plans.user_id", "plans.id"],
+            name="fk_drafts_owned_saved_plan",
+            deferrable=True,
+            initially="DEFERRED",
+        ),
+        CheckConstraint("draft_version > 0", name="ck_draft_version"),
+        Index("ix_plan_drafts_owner", "user_id", "expires_at"),
+    )
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE")
+    )
+    draft_version: Mapped[int] = mapped_column(Integer)
+    draft_json: Mapped[dict[str, Any]] = mapped_column(JSONB)
+    history_json: Mapped[list[dict[str, Any]]] = mapped_column(JSONB)
+    saved_plan_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class VoiceTokenGrant(Base):
+    __tablename__ = "voice_token_grants"
+    __table_args__ = (
+        Index("ix_voice_tokens_user_time", "user_id", "created_at"),
+        CheckConstraint(
+            "new_session_expires_at <= expires_at AND reserved_minutes > 0",
+            name="ck_voice_grant_bounds",
+        ),
+    )
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE")
+    )
+    model: Mapped[str] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    new_session_expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    reserved_minutes: Mapped[int] = mapped_column(Integer)

@@ -8,9 +8,11 @@ from app.models.roadmap import (
     Phase,
     Plan,
     PlanDay,
+    PlanDraft,
     PlanRevision,
     SessionRecord,
     Task,
+    TaskEvent,
     User,
 )
 
@@ -24,8 +26,10 @@ __all__ = [
     "Phase",
     "Plan",
     "PlanDay",
+    "PlanDraft",
     "PlanRevision",
     "SessionRecord",
     "Task",
+    "TaskEvent",
     "User",
 ]
