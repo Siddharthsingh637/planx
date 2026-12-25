@@ -6,13 +6,13 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useState } from "react";
 import { AuthShell } from "@/components/auth/auth-shell";
-import { useUpdateProfile } from "@/hooks/use-planx-data";
-import { useUIStore } from "@/stores/ui-store";
+import { useGoogleSignIn, useSignIn } from "@/hooks/use-session";
+import { apiUrl } from "@/lib/api";
 
 export default function SignupPage() {
   const router = useRouter();
-  const signInMock = useUIStore((state) => state.signInMock);
-  const updateProfile = useUpdateProfile();
+  const signIn = useSignIn();
+  const google = useGoogleSignIn();
 
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -22,15 +22,7 @@ export default function SignupPage() {
     email?: string;
     password?: string;
   }>({});
-  const [submitting, setSubmitting] = useState(false);
-
-  const handleOAuth = () => {
-    setSubmitting(true);
-    setTimeout(() => {
-      signInMock();
-      router.push("/onboarding");
-    }, 320);
-  };
+  const submitting = signIn.isPending;
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -47,13 +39,12 @@ export default function SignupPage() {
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length > 0) return;
 
-    setSubmitting(true);
-    await updateProfile.mutateAsync({
-      displayName: name.trim(),
-      email: email.trim(),
-    });
-    signInMock();
-    router.push("/onboarding");
+    try {
+      await signIn.mutateAsync({ email: email.trim(), password, display_name: name.trim() });
+      router.replace("/studio");
+    } catch {
+      // The form renders the API error.
+    }
   };
 
   return (
@@ -62,24 +53,30 @@ export default function SignupPage() {
       title="Create your account"
       subtitle="Set up your first goal and generate a structured day-wise plan in under a minute."
     >
-      <Button
-        variant="secondary"
-        size="lg"
-        className="w-full justify-center"
-        onClick={handleOAuth}
-        disabled={submitting}
-      >
-        Sign up with Google (Mock)
-      </Button>
+      {google.data?.google ? (
+        <>
+          <Button
+            variant="secondary"
+            size="lg"
+            className="w-full justify-center"
+            onClick={() => window.location.assign(apiUrl("/api/v1/auth/google/start?intent=signup"))}
+            disabled={submitting}
+          >
+            Continue with Google
+          </Button>
+          <div className="my-6 flex items-center gap-3">
+            <Separator className="flex-1" />
+            <span className="font-mono text-[10px] uppercase tracking-[0.1em] text-[var(--fg-muted)]">
+              Or email
+            </span>
+            <Separator className="flex-1" />
+          </div>
+        </>
+      ) : null}
 
-      <div className="my-6 flex items-center gap-3">
-        <Separator className="flex-1" />
-        <span className="font-mono text-[10px] uppercase tracking-[0.1em] text-[var(--fg-muted)]">
-          Or email
-        </span>
-        <Separator className="flex-1" />
-      </div>
-
+      {signIn.error ? (
+        <p role="alert" className="mb-4 text-sm text-[var(--accent-orange)]">{signIn.error.message}</p>
+      ) : null}
       <form onSubmit={(e) => void handleSubmit(e)} noValidate className="space-y-4">
         <div>
           <Label htmlFor="signup-name">Name</Label>

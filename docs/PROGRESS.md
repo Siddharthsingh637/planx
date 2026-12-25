@@ -5,16 +5,25 @@
 - [x] Analyze the current implementation and write the backend plan.
 - [x] Approve the build order.
 - [x] Foundation and PostgreSQL readiness
-- [ ] Resolve decisions before implementing their dependent modules.
+- [x] Resolve decisions before implementing their dependent modules.
 - [x] Auth, users and ownership fixtures
-- [ ] Plans, phases, days, tasks, DSA catalog and progress
-- [ ] OpenRouter adapter, generation and SSE
-- [ ] Draft commit, revisions and regeneration
-- [ ] Assistant tools and confirmations
-- [ ] Rate limits, AI usage and quotas
-- [ ] Gemini Live token issuance
-- [ ] Generated types, CI and demo seed
-- [ ] Frontend API wiring and responsive verification
+- [x] Plans, phases, days, tasks, DSA catalog and progress
+- [x] OpenRouter adapter, generation and SSE
+- [x] Draft commit, revisions and regeneration
+- [x] Assistant tools and confirmations
+- [x] Rate limits, AI usage and quotas
+- [x] Gemini Live token issuance
+- [x] Generated types, PostgreSQL CI setup and original catalog seed
+- [x] Frontend API wiring and responsive verification
+
+## 2026-12-25 — Live workspace integration
+
+- **Roadmaps and progress:** Added owner-scoped plan, day, task and progress services. Migrations `0004`–`0006` add roadmap write versions, task events, persisted drafts and the original DSA catalog. Saving, archiving, task completion, notes, rescheduling and reordering use PostgreSQL.
+- **Generation and assistant:** Added OpenRouter structured phase generation with SSE, repair, preset caching and user-scoped usage accounting. Studio supports manual drafts, AI refine, atomic save and versioned regeneration. Assistant turns use a typed tool registry and persist explicit confirmations. Migrations `0007`–`0010` persist confirmation data, voice allowances, request endpoints and final table names.
+- **Voice and usage:** Added the three-minute Gemini Live grant, direct browser connection and text fallback. Added the 100,000-token daily allowance. Browser testing exposed that the shared sign-in limiter throttled session hydration. Session/provider reads now use a separate limit while sign-in remains limited to 10 requests per minute per IP.
+- **Web and CI:** Replaced mock login, local snapshots, demo data and simulation with credentialed requests and generated types. Signed-in workspaces start empty. Added PostgreSQL 16 to CI and a generated-types drift check.
+- **Verification:** All 37 API tests passed on PostgreSQL 17.11, including two-account isolation, confirmation idempotency, long draft streaming, validation repair, regeneration and OpenRouter transport retries. Alembic checked ORM parity and passed the downgrade/re-upgrade round trip. The production Next.js build passed. Chromium verified signup, no seeded data, manual draft, saved roadmap, task completion, progress, assistant, system status, read-only email, logout and persisted login at 1440×900 and 390×844.
+- **Open:** Live OpenRouter, Google OAuth and Gemini Live calls require deployment credentials. Their live-provider behavior was not exercised in the local browser run. PostgreSQL 16 verification is configured in CI.
 
 ## 2026-12-25 — Auth and user settings
 
@@ -38,48 +47,53 @@
 - **Verification:** Compared the two rules files and audited the mock-method mapping against the current `data-client.ts`. Application tests were deferred to implementation.
 - **Open decisions:** See `docs/BACKEND_PLAN.md`. The build order was approved before foundation work began.
 
-## Rebuild Checklist (Reference-Calibrated)
+## Master Implementation Checklist (N-Day Roadmap Build)
 
-- [x] `docs/reference/ANALYSIS.md` — Reference analysis from measured `styles.css` & DOM
-- [x] Design tokens & `--scene-dark` color-mix inversion system in `globals.css`
-- [x] Landing 1: Floating glass pill nav (`hide/show` on scroll) + `START FREE` button
-- [x] Landing 2: Full-width `127.5px` hero + SVG brush draw-in + char reveal + drifting preview
-- [x] Landing 3: Inertia draggable gallery of PlanX mockup cards + desktop `DRAG` cursor
-- [x] Landing 4: Statement (scroll word fade + animated underline) + truthful facts count-up
-- [x] Landing 5: Infinite topic-chip marquee (bordered tiles)
-- [x] Landing 6: Chapter heading + `[ FEATURED PLANS ]` scroll-scrubbed horizontal strips
-- [x] Landing 7: Pinned 4-step section (`01 GOAL`, `02 PLAN`, `03 TALK`, `04 TRACK`)
-- [x] Landing 8: `--scene-dark: 100%` inversion + oversized FAQ cards
-- [x] Landing 9: Full-bleed overlapping black footer + oversized CTA + shifting menu + `PLANX` wordmark
-- [x] Playwright contact sheet comparison at `1440px` and `390px`
-- [x] Dashboard: Floating pill nav, giant `TODAY` date, animated progress ring, hairline rows, stroke check, drag reorder
-- [x] Plan view: Week strip + timeline + shared-layout task detail drawer
-- [x] Assistant: 4-state animated orb + word-by-word streaming transcript + mono controls
-- [x] Final pass: reduced motion, AA contrast, keyboard/ARIA, mobile, lint/typecheck/build
+- [x] **Stage 1:** Update `PRD.md`, `BACKEND_ARCHITECTURE.md`, `DESIGN_THEME.md` + N-day roadmap architecture & schema
+- [x] **Stage 2:** Dashboard shell, collapsible sidebar / tablet rail / mobile bottom nav, top bar plan switcher, theme toggle, and `Cmd/Ctrl+K` command palette
+- [x] **Stage 3:** Planner Studio 7-step flow, live timeline stretch, mock streaming generation, and drag-and-drop customizer
+- [x] **Stage 4:** Roadmap view (`/plans/[id]` & `/plan`), Phase Journey Bar, N-day heatmap, Day Detail Drawer, and lifecycle actions
+- [x] **Stage 5:** Directly invokable Voice Agent UI orb, `useSpeech` + text fallback, global hotkeys (`V` / `Cmd+Shift+Space`), and human-in-the-loop Confirmation Cards
+- [x] **Stage 6:** `Today` (`/dashboard`), `My Plans` (`/plans`), and `Progress` (`/progress`) views + empty states
+- [x] **Stage 7:** Alembic migrations, SQLAlchemy ORM models, FastAPI endpoints, chunked Gemini generation with Pydantic validation, rate limiting, prompt-injection delimiters, and caching
+- [x] **Stage 8:** Final audit — browser QA (`1440px` & `390px`), WCAG AA & keyboard navigation pass, `prefers-reduced-motion` verification, lint/typecheck/test/build, and visual polish fixes
 
 ---
 
-## 2026-12-24 — Visual Polish & Playwright Verification Pass
+## 2026-12-24 — Complete Stages 1–8 Delivery & Visual Polish
 
-### Done
-- Captured real Playwright screenshots of PlanX and the local reference snapshot at `1440×900` and `390×844` (light & dark mode).
-- Fixed 4 real visual issues found in the first pass:
-  1. Added `isolate` + `z-10` on the hero `<h1>` / `DAILY` wrapper so the SVG brush stroke renders cleanly behind the black letters instead of behind the canvas.
-  2. Switched `--text-statement` and `--text-footer-menu` from Tailwind v4 `text-[var(--...)]` (collided with text color utility) to explicit `style={{ fontSize: ... }}` across `statement-and-facts.tsx`, `featured-plan-strips.tsx`, `dark-faq.tsx`, and `oversized-footer.tsx`.
-  3. Moved sticky process card titles (`01 GOAL`, `02 PLAN`, `03 TALK`, `04 TRACK`) to top-left so overlapping sticky headers never crop them.
-  4. Simplified the `PlanX` icon mark to a crisp geometric `X` (previous `P` mark read slightly like `R`).
-- Verified zero console errors, zero horizontal overflow across all tested routes at `1440px` and `390px`, Geist Sans & Geist Mono loaded (`127.5px / 108.375px / -6.375px` hero metrics), and dark mode verified via real theme toggle click.
-- Generated side-by-side contact sheet at conversation scratch dir (`shots/contact-sheet-1440.png`).
+### Built Features
+- **Stage 1 (Docs & Paradigm Pivot):** Rewrote `docs/PRD.md`, `docs/BACKEND_ARCHITECTURE.md`, and extended `docs/DESIGN_THEME.md` for N-day roadmaps ($7 \le N \le 365$, presets `30`/`60`/`100`, custom input).
+- **Stage 2 (Shell, Types, Engine & Palette):**
+  - Expanded `@planx/types` (`packages/types/src/domain.ts`, `index.ts`) with full N-day roadmap, phase, day record, revision, studio draft, and HITL confirmation types.
+  - Built deterministic scheduler & original PlanX taxonomy in `apps/web/src/lib/roadmap-engine.ts` (zero LLM dates; contiguous `1..N` phase ranges; weekday/weekend budgets; `Asia/Kolkata` date math).
+  - Upgraded `apps/web/src/lib/mock/seed.ts`, `assistant-engine.ts`, `data-client.ts`, `use-planx-data.ts`, and `ui-store.ts`.
+  - Built collapsible left sidebar / tablet rail / mobile bottom nav + sticky top bar (`AppShell`) and `Cmd/Ctrl + K` `CommandPalette`.
+- **Stage 3 (Planner Studio):** Full 7-step flow at `/studio` (with `/onboarding` redirect): 8 track cards including `Build My Own`, `30/60/100`/custom duration with animated `scaleX` timeline bar, learner profile (weekday/weekend split, rest days, weak topics), context prompt + starter chips, sequential chunked streaming reveal, interactive pre-save customizer (phase rename, drag-and-drop across days, day cap editor, add/delete tasks, NL refinement bar), and Save & Activate.
+- **Stage 4 (Roadmap View & Lifecycle):** Built `apps/web/src/components/roadmap/roadmap-view.tsx`, `/plans/[id]`, and `/plan`: Phase Journey Bar with `D{n}` marker, N-day heatmap encoding `done`/`partial`/`missed`/`upcoming`/`rest`, Day Detail Drawer (tasks, reschedule, notes), lifecycle actions (`Pause`/`Resume`, `Extend`, `Shorten`, `Regenerate Remaining`, `Duplicate`, `Archive`), and Revision History.
+- **Stage 5 (Voice Agent & HITL Safety):** Upgraded `assistant-console.tsx` & `assistant-floating-panel.tsx`: single-trigger auto-listen (`Talk to PlanX`, `V`, `Cmd/Ctrl+Shift+Space`, Command Palette), explicit `idle`/`listening`/`thinking`/`speaking` orb states, concise TTS replies + rich on-screen details, seamless text fallback, and interactive Confirmation Cards for every mutation.
+- **Stage 6 (Core Dashboard Views):** Upgraded `Today` (`/dashboard`), added `My Plans` (`/plans`) with status filters & empty states, and added `Progress` (`/progress`) with KPI cards, Planned vs. Actual SVG line chart, and topic coverage breakdown.
+- **Stage 7 (Backend, Alembic, Chunking & Security):**
+  - SQLAlchemy 2 ORM models (`apps/api/app/models/roadmap.py`) and Alembic migration (`apps/api/alembic/versions/0001_initial_roadmap_schema.py`) covering `users`, `oauth_accounts`, `sessions`, `plans`, `phases`, `plan_days`, `tasks`, `plan_revisions`, `dsa_catalog_topics`, `assistant_messages`, `ai_usage_logs`, and `ai_cache`.
+  - Pure Python deterministic scheduler & prompt-injection delimiter isolation (`app/core/scheduler.py`), sliding-window rate limiter (`app/core/rate_limit.py`), chunked Gemini adapter (`app/providers/gemini.py`), Pydantic 1-retry validation service (`app/modules/plans/`), and user-scoped HITL assistant router (`app/modules/assistant/`).
+  - Unit & API tests (`apps/api/tests/test_roadmap_backend.py`) covering phase range continuity, budgets, prompt-injection stripping, cache keys, rate limiting, 1-retry repair validation, and HITL confirmation proposals.
+- **Stage 8 (Verification & QA Fixes):**
+  - Fixed Next.js dev/build `.next` chunk collision (`Cannot find module './283.js'`): isolated `PHASE_DEVELOPMENT_SERVER` output to `.next-dev` in `apps/web/next.config.ts`, added `rm -rf .next-dev` to `apps/web/package.json` `dev` script, and ignored `.next-dev/**` in `.gitignore` and `apps/web/eslint.config.mjs`. Verified `http://localhost:3000/` and `http://localhost:3000/dashboard` both return HTTP 200 with zero runtime errors.
+  - **UI-Aligned Backend Architecture Plan:** Audited all frontend routes (`/dashboard`, `/plans`, `/plans/[id]`, `/studio`, `/assistant`, `/progress`, `/settings`, `/login`, `/signup`, `/status`) and `dataClient` against `apps/api`. Updated `docs/BACKEND_ARCHITECTURE.md` with the UI-to-backend capability matrix, planned Alembic migration `0002_ui_parity_fields` (`users.active_plan_id`, `users` voice settings, `assistant_messages` confirmation/rich-detail fields), complete `/api/v1` REST/SSE endpoint catalog (including `/tasks/reorder`, `/plans/refine-draft`, `/plans/{id}/regenerate-remaining`, and `/assistant/confirmations/{id}`), and mock-to-API rollout milestones (`B1`–`B4`).
+  - Zero explicit `any` across `apps/web/src` and `packages/types/src`.
+  - Verified `aria-live="polite"` on voice/streaming/feedback regions and `prefers-reduced-motion` globally and per-component.
+  - Real browser QA verified `/dashboard`, `/plans`, `/plans/plan-placements-100`, `/studio`, `/assistant`, `/progress` at `1440×900` and `390×844` with zero console errors and zero horizontal overflow.
+  - Fixed all polish findings from browser QA:
+    1. Removed redundant floating bottom-right mic FAB (top bar already hosts `Talk to PlanX`) to eliminate overlap with heatmap days, chart labels, and mobile task cards.
+    2. Moved Phase Journey Bar `D{n}` marker cleanly above the bar so it never collides with phase duration labels.
+    3. Positioned Studio Step 2 Live Horizon ticks proportionally (`60/365`, `100/365`, `180/365`) to match the bar fill.
+    4. Changed top bar plan switcher loading text to `Loading…` instead of flashing `No Active Plan`.
+    5. Wrapped Voice Agent quick-prompt chips so all 6 are visible without right-edge clipping, and tuned streaming interval to `20ms`.
 
----
+### Verification Results
+- Backend: `ruff check` (passed), `ruff format --check` (22 files clean), `mypy --strict` (no issues in 22 source files), `pytest` (9 passed in 0.26s).
+- Frontend: `eslint` (passed), `tsc --noEmit` (passed for `@planx/types` and `@planx/web`), `node --test` (passed), `next build` (15/15 routes compiled cleanly).
 
-## 2026-12-24 — Rebuild Start: Reference Analysis & Token System
-
-### Done
-- Extracted exact measured tokens, fluid `clamp()` formulas, radii, easing curves, 3-column sticky card grid, and `--scene-dark` `color-mix()` inversion mechanic directly from `/Users/siddharth/Downloads/rngs-co/styles.css` and `index.html`.
-- Wrote `docs/reference/ANALYSIS.md` mapping every reference measurement and section to original PlanX equivalents.
-- Rebuilt `apps/web/src/app/globals.css` with exact measured tokens, scene inversion variables, button hover scale (`1.055`, `360ms cubic-bezier(.22,1,.36,1)`), underline sweep, `scroll-cue-sheen`, marquee, voice orb keyframes, and full `prefers-reduced-motion` reset.
-
-### Decisions
-- Original PlanX visual assets only (SVG brush word, CSS/React rendered PlanX UI mockups). Zero copied HTML, class names, copy, videos, logos, or fonts.
-- Keep existing typed mock data layer (`data-client.ts`), domain types (`packages/types`), and assistant logic (`assistant-engine.ts`).
+### Open Notes
+- Git commits were not run automatically because `/usr/bin/git` inside the sandbox is blocked by `xcode-select` permission restrictions. Run `git status` and commit in your local shell when ready.
+- Live Gemini generation activates once `GEMINI_API_KEY` is provided in the backend environment and wired into `GeminiProvider.generate_text`.

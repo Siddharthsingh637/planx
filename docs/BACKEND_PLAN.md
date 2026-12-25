@@ -1,6 +1,6 @@
 # PlanX backend implementation plan
 
-2026-12-25 · Build order approved. Foundation, auth and user settings complete.
+2026-12-25 · Live web and API integration. Approved behavior is recorded below.
 
 ## Scope and baseline at planning
 
@@ -167,7 +167,7 @@ Paths below are relative to `/api/v1` unless specified. The API client uses gene
 | Mock operation or local behavior | API-backed flow |
 | --- | --- |
 | `dataClient.getSnapshot` | Compose `GET /auth/me`, `/plans`, `/plans/{id}`, `/today`, `/progress` and `/assistant/messages` per consumer. No all-user-data fetch on shell mount. |
-| `dataClient.resetMockData` | Dev-only mock reset. In API mode the demo seed is a CLI operation. Product decision below if an authenticated demo reset endpoint is required. |
+| `dataClient.resetMockData` | Removed along with demo login and seeded workspace data. |
 | `dataClient.setActivePlan` | `PUT /users/me/active-plan`; `POST /plans/{id}/activate` for the explicit activation action. |
 | `dataClient.saveRoadmap` | `POST /plans`; route using the returned server plan ID. |
 | `dataClient.setPlanStatus` | `PATCH /plans/{id}/status` for pause/resume/archive. |
@@ -192,7 +192,7 @@ Paths below are relative to `/api/v1` unless specified. The API client uses gene
 | `fetchHealth` | Keep root `GET /health`; `GET /ready` for operational readiness. |
 | Browser voice trigger | Root `POST /voice/token` when Live wiring is approved, shared assistant tools and confirmations, always-available text mode. |
 
-Keep `NEXT_PUBLIC_API_MODE=mock` for UI development and roll out API mode one surface at a time. Cover login/signup and shell, settings, Studio, My Plans and Roadmap, Today, Progress, Assistant and Status. Verify each swapped page with real API data at 1440px and 390px, including auth failure, empty/loading/error states, confirmation, speech fallback, keyboard access and reduced motion as applicable. Preserve layout and interaction patterns from `DESIGN_THEME.md`.
+Use the live API on every workspace surface. Newly registered accounts have empty workspaces. Cover login/signup and shell, settings, Studio, My Plans and Roadmap, Today, Progress, Assistant and Status. Verify each swapped page with real API data at 1440px and 390px, including auth failure, empty/loading/error states, confirmation, speech fallback, keyboard access and reduced motion as applicable. Preserve layout and interaction patterns from `DESIGN_THEME.md`.
 
 ## Build order and verification
 
@@ -204,8 +204,8 @@ Keep `NEXT_PUBLIC_API_MODE=mock` for UI development and roll out API mode one su
 6. **Assistant.** Add tool dispatch, message/history routes and shared tool endpoint. Test rejected tool names, forged IDs, extra parameters, injection-like prompts, foreign cards, repeat confirms, and every mutation requiring the explicit user action.
 7. **Limits and usage.** Install rate limiter interface in auth/AI dependencies before enabling provider routes. Wire DB quota reservations, provider attempts and preset cache. Start from the architecture's auth 10/min per IP, generation 5/hour per user and assistant 20/min per user, with quota values pending. Apply shared buckets to direct and assistant-mediated generation. Return `429` and test quotas, cache eligibility, isolation and backoff. Document the in-memory per-process limiter and Redis swap.
 8. **Voice token.** Add authenticated Gemini Live issuance, expiry and owner-scoped usage auditing per the decision below. Test disabled configuration, caps, rate limits, constrained model/expiry and error redaction using fakes.
-9. **Types, CI and seed.** Add an isolated PostgreSQL 16 service with separate `TEST_DATABASE_URL`, run migrations, Ruff, strict mypy, pytest, web checks and a generated-type diff gate. Keep `pnpm generate:types` reproducible without provider credentials. Seed topics in a reversible migration and add an idempotent development-only demo user and original 30-day roadmap seed. Update `.env.example` for DB/test DB, origin/redirects, session/CSRF, Google OAuth, OpenRouter key/base/model settings, Gemini key/model, limits, seed inputs and web mode/base URL. Use blank secret placeholders.
-10. **Frontend wiring.** Swap the surfaces in the coverage map with API-mode browser QA and check mock mode. Update `PROGRESS.md` after each module with files, tests, outcomes and open decisions. Update the PRD and architecture when behavior changes. Keep module commits small and avoid staging unrelated working-tree changes. Refresh Graphify after code changes.
+9. **Types, CI and seed.** Add an isolated PostgreSQL 16 service with separate `TEST_DATABASE_URL`, run migrations, Ruff, strict mypy, pytest, web checks and a generated-type diff gate. Keep `pnpm generate:types` reproducible without provider credentials. Seed topics in a reversible migration with no demo account or seeded roadmaps. Update `.env.example` for DB/test DB, origin/redirects, session/CSRF, Google OAuth, OpenRouter key/base/model settings, Gemini key/model, limits, seed inputs and web mode/base URL. Use blank secret placeholders.
+10. **Frontend wiring.** Swap the surfaces in the coverage map with live API-backed browser QA. Update `PROGRESS.md` after each module with files, tests, outcomes and open decisions. Update the PRD and architecture when behavior changes. Keep module commits small and avoid staging unrelated working-tree changes. Refresh Graphify after code changes.
 
 For backend tests, apply migrations to dedicated PostgreSQL test storage and isolate data between cases. Keep fake providers and clocks deterministic. Validate OpenAPI matches actual redirects, cookie/header requirements, error response codes and SSE events. No provider credentials or live provider traffic are required by CI.
 
@@ -213,11 +213,11 @@ For backend tests, apply migrations to dedicated PostgreSQL test storage and iso
 
 Use `http://localhost:3000` as the default web origin and `http://localhost:8000/api/v1/auth/google/callback` as the default Google redirect URI. Configure deployment URLs through `CORS_ORIGINS`, `OAUTH_GOOGLE_REDIRECT_URI` and the web API base URL. Return `409 email_conflict` when a new Google identity matches an existing account. Keep login email read-only. Require passwords of at least six characters. Use a 30-minute sliding idle expiry and a seven-day absolute expiry that rotation preserves.
 
-## Decisions needed before implementation
+## Approved live workspace policies
 
-1. **Activation and pause.** Can multiple plans have status `active` with one selected plan, or does activation pause the previous one? Does selecting a paused plan resume it? Does pause freeze/shift the calendar or only change status? Which plan, if any, should be selected on archive? Should a fully done plan transition automatically to `completed`?
-2. **Locked history and rescheduling.** For regenerate/shorten, should we lock every past day plus all done tasks as the architecture describes, or only fully completed days as the brief states? What should happen to pending work on a locked day or a date removed by shortening? Should reschedule reject outside-plan dates and rest days, or support an explicit extension/override?
-3. **Progress definitions.** Should streaks use actual local completion dates or scheduled dates, and do rest days interrupt them? Should logged hours continue using task estimates or collect actual minutes? Should the chart count tasks or minutes, and should the planned line use the latest schedule or an original/revision baseline? What scope should Progress show when no active plan is selected?
-4. **Assistant-created plans.** Should confirmation open a prefilled Studio draft and require Save & Activate, as the PRD/UI do, or should the assistant card show a complete roadmap preview and persist it on one confirmation tap? Is the existing PRD rule of confirming task moves, done and plan switches still the intended behavior? The plan keeps those confirmations.
-5. **AI and Live limits.** What per-user daily AI quota and time window, per-request token ceilings, Live mint rate and maximum duration should we enforce? Should Live be token-only in this build or should the web wiring open a direct Gemini session when configured? Is logged issued allowance sufficient, or do you need observed elapsed time? Actual duration needs approved telemetry, such as a client-reported duration with documented accuracy limits or a provider-side usage feed if available. Should existing Web Speech remain selectable, or should missing Gemini configuration fall directly to text?
-6. **Legacy/dev behavior.** Is the proposed mapping for `createGoal` and the mock-only reset enough, or do you need a dedicated compatibility endpoint or authenticated demo reset? Does any consumer outside this checkout rely on the stub `/plans/validate-chunk` or hold data from an applied `0001` migration?
+- Multiple active roadmaps can coexist. One can be selected. Selecting a paused roadmap and pausing it preserve the calendar. Archiving the selected roadmap clears the selection. Finishing every task completes the roadmap.
+- Remaining-day regeneration preserves past days and completed tasks. Shortening that would remove task history is rejected. Rescheduling stays inside non-rest plan days.
+- Progress uses estimated minutes and the current schedule. Streaks use completed local dates and skip rest days. Users with no selected plan see an empty progress view.
+- Assistant changes require explicit confirmation. Creation opens Planner Studio and requires Save & Activate there.
+- Each user has a 100,000-token AI budget per UTC day. Gemini Live grants allow up to three minutes and expose text fallback when voice is unavailable.
+- Removed the browser-only workspace, legacy goal writer, demo account, reset control and public raw generation validation stub. Studio can create and customize a manual roadmap without provider credentials.

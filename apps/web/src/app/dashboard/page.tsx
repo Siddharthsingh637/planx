@@ -1,15 +1,24 @@
 "use client";
 
 import type { Task } from "@planx/types";
+import { Badge } from "@planx/ui";
 import { motion, Reorder, useReducedMotion } from "framer-motion";
-import { ArrowRight, CalendarArrowUp, GripVertical, Mic, Plus } from "lucide-react";
+import {
+  ArrowRight,
+  CalendarArrowUp,
+  Compass,
+  GripVertical,
+  Mic,
+  Plus,
+} from "lucide-react";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { AppShell } from "@/components/app-shell";
 import { DashboardSkeleton, EmptyState, ErrorState } from "@/components/state-views";
 import { MagneticButton } from "@/components/ui/magnetic-button";
 import {
-  useAppSnapshot,
+  useToday,
+  useReorderTasks,
   useRescheduleTask,
   useSetTaskStatus,
 } from "@/hooks/use-planx-data";
@@ -20,7 +29,8 @@ import {
   formatDuration,
   getTodayDateString,
 } from "@/lib/date";
-import { computeProgressStats } from "@/lib/mock/seed";
+import { adaptPlan, adaptProgress, adaptTask } from "@/lib/data-client";
+import { useSession } from "@/hooks/use-session";
 import { useUIStore } from "@/stores/ui-store";
 
 function ProgressRing({ percent }: { percent: number }) {
@@ -105,34 +115,27 @@ function CheckStrokeButton({
 }
 
 export default function DashboardPage() {
-  const { data, isLoading, isError, refetch } = useAppSnapshot();
+  const { data, isLoading, isError, refetch } = useToday();
+  const reorder = useReorderTasks();
+  const session = useSession();
   const setStatus = useSetTaskStatus();
   const reschedule = useRescheduleTask();
-  const setAssistantOpen = useUIStore((state) => state.setAssistantOpen);
+  const openVoiceAgent = useUIStore((state) => state.openVoiceAgent);
   const reduced = useReducedMotion();
 
-  const timezone = data?.user.timezone ?? DEFAULT_TIMEZONE;
-  const today = getTodayDateString(timezone);
+  const timezone = session.data?.user.timezone ?? DEFAULT_TIMEZONE;
+  const today = data?.date ?? getTodayDateString(timezone);
   const tomorrow = addDays(today, 1);
-
-  const serverTodayTasks = useMemo(() => {
-    if (!data) return [];
-    return data.tasks
-      .filter((t) => t.scheduledDate === today)
-      .sort((a, b) => a.orderInDay - b.orderInDay);
-  }, [data, today]);
+  const activePlan = data?.plan ? adaptPlan(data.plan, data.plan) : null;
+  const serverTodayTasks = useMemo(
+    () => data?.today_tasks.map((task) => adaptTask(task, data.plan?.title ?? "")) ?? [],
+    [data],
+  );
 
   const [orderedIds, setOrderedIds] = useState<string[]>([]);
 
   useEffect(() => {
-    setOrderedIds((prev) => {
-      const serverIds = serverTodayTasks.map((t) => t.id);
-      const kept = prev.filter((id) => serverIds.includes(id));
-      const added = serverIds.filter((id) => !kept.includes(id));
-      const next = [...kept, ...added];
-      if (next.length === prev.length && next.every((v, i) => v === prev[i])) return prev;
-      return next;
-    });
+    setOrderedIds(serverTodayTasks.map((task) => task.id));
   }, [serverTodayTasks]);
 
   const orderedTodayTasks = useMemo(() => {
@@ -155,20 +158,29 @@ export default function DashboardPage() {
 
   return (
     <AppShell>
-      <div className="mx-auto max-w-[1160px] px-[var(--nav-edge)]">
+      <div className="mx-auto max-w-[1160px] px-4 md:px-8">
+        {setStatus.error || reschedule.error || reorder.error ? (
+          <p role="alert" className="mb-4 text-sm text-[var(--accent-orange)]">{(setStatus.error ?? reschedule.error ?? reorder.error)?.message}</p>
+        ) : null}
         {isLoading ? (
           <DashboardSkeleton />
         ) : isError || !data ? (
           <ErrorState
-            message="Could not load your mock workspace data."
+            message="Could not load your workspace data."
             onRetry={() => void refetch()}
+          />
+        ) : !activePlan ? (
+          <EmptyState
+            title="Start your first N-day roadmap"
+            description="Open Planner Studio to pick a track, choose 30/60/100 or custom days, and generate your phased schedule."
+            actionLabel="Open Planner Studio"
+            actionHref="/studio"
           />
         ) : (
           (() => {
-            const stats = computeProgressStats(data.tasks, timezone);
-            const overdueTasks = data.tasks.filter(
-              (t) => t.scheduledDate < today && t.status === "pending",
-            );
+            const stats = adaptProgress(data.progress);
+            const currentDayNum = data.plan?.current_day_number ?? 0;
+            const overdueTasks = data.overdue_tasks.map((task) => adaptTask(task, activePlan.title));
             const todayPct =
               stats.totalMinutesToday === 0
                 ? 0
@@ -181,30 +193,38 @@ export default function DashboardPage() {
             ).toUpperCase();
 
             return (
-              <div className="space-y-12">
-                {/* Giant editorial date heading */}
+              <div className="space-y-10">
+                {/* Editorial date heading + Active Day badge */}
                 <header className="flex flex-wrap items-end justify-between gap-6">
                   <div>
-                    <p className="font-mono text-[12px] uppercase tracking-[0.06em] text-[var(--fg-muted)]">
-                      [ {timezone} · {formatDisplayDate(today, { weekday: "long" }, timezone).toUpperCase()} ]
-                    </p>
-                    <h1 className="mt-3 font-sans text-[clamp(44px,8vw,96px)] font-bold uppercase leading-[0.86] tracking-[-0.045em] text-[var(--fg-primary)]">
+                    <div className="flex flex-wrap items-center gap-2.5">
+                      <Badge tone="blue">
+                        DAY {currentDayNum} OF {activePlan.durationDays}
+                      </Badge>
+                      <span className="font-mono text-[11px] uppercase tracking-[0.06em] text-[var(--fg-muted)]">
+                        [ {timezone} · {formatDisplayDate(today, { weekday: "long" }, timezone).toUpperCase()} ]
+                      </span>
+                    </div>
+                    <h1 className="mt-3 font-sans text-[clamp(40px,7.5vw,88px)] font-bold uppercase leading-[0.86] tracking-[-0.045em] text-[var(--fg-primary)]">
                       TODAY, {shortDate}
                     </h1>
+                    <p className="mt-2 font-mono text-[11px] uppercase tracking-[0.06em] text-[var(--fg-muted)]">
+                      {activePlan.title}
+                    </p>
                   </div>
 
                   <div className="flex flex-wrap items-center gap-2.5">
                     <MagneticButton
-                      onClick={() => setAssistantOpen(true)}
+                      onClick={() => openVoiceAgent(true)}
                       className="h-11 bg-[var(--fg-primary)] px-5 text-[var(--bg-primary)]"
                     >
                       <Mic className="h-3.5 w-3.5" aria-hidden="true" />
-                      Ask PlanX
+                      Talk to PlanX
                     </MagneticButton>
-                    <Link href="/onboarding">
+                    <Link href="/studio">
                       <MagneticButton className="h-11 border border-[var(--border-strong)] bg-transparent px-4 text-[var(--fg-primary)]">
                         <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-                        New goal
+                        New roadmap
                       </MagneticButton>
                     </Link>
                   </div>
@@ -213,7 +233,7 @@ export default function DashboardPage() {
                 {/* Progress Ring + Hairline Metrics Surface */}
                 <section
                   aria-label="Daily progress"
-                  className="grid grid-cols-1 items-center gap-8 rounded-[13.5px] bg-[var(--bg-surface)] p-6 md:grid-cols-[auto_1fr] md:gap-12 md:p-8"
+                  className="grid grid-cols-1 items-center gap-8 rounded-[13.5px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6 md:grid-cols-[auto_1fr] md:gap-12 md:p-8"
                 >
                   <ProgressRing percent={todayPct} />
 
@@ -242,12 +262,12 @@ export default function DashboardPage() {
                     </div>
                     <div className="col-span-2 md:col-span-1 md:pl-8">
                       <dt className="font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--fg-muted)]">
-                        [ OVERALL PLAN ]
+                        [ ROADMAP PROGRESS ]
                       </dt>
                       <dd className="mt-2 font-sans text-3xl font-bold tracking-[-0.03em] tabular-nums md:text-4xl">
-                        {stats.completedTasks}/{stats.totalTasks}
-                        <span className="ml-2 font-mono text-sm font-medium text-[var(--fg-muted)]">
-                          {stats.completionPercent}%
+                        {stats.completionPercent}%
+                        <span className="ml-2 font-mono text-xs font-medium text-[var(--fg-muted)]">
+                          {stats.completedTasks}/{stats.totalTasks}
                         </span>
                       </dd>
                     </div>
@@ -264,7 +284,7 @@ export default function DashboardPage() {
                       [ OVERDUE · {overdueTasks.length} TASK{overdueTasks.length > 1 ? "S" : ""} ]
                     </p>
                     <div className="divide-y divide-[var(--border-subtle)] rounded-[13.5px] border border-[var(--accent-orange)]/40 bg-[var(--bg-surface)] px-5">
-                      {overdueTasks.map((task) => (
+                      {overdueTasks.slice(0, 4).map((task) => (
                         <div
                           key={task.id}
                           className="flex flex-wrap items-center justify-between gap-3 py-4"
@@ -305,23 +325,24 @@ export default function DashboardPage() {
                       </h2>
                     </div>
                     <Link
-                      href="/plan"
+                      href={`/plans/${activePlan.id}`}
                       className="px-link-sweep inline-flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--fg-primary)]"
                     >
-                      Open timeline
+                      <Compass className="h-3.5 w-3.5" aria-hidden="true" />
+                      Full roadmap
                       <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
                     </Link>
                   </div>
 
                   {orderedTodayTasks.length === 0 ? (
                     <EmptyState
-                      title="Nothing scheduled today"
-                      description="Open your Plan timeline or create a new goal to populate tasks."
-                      actionLabel="Open plan"
-                      actionHref="/plan"
+                      title="Rest day or open schedule"
+                      description="No tasks are scheduled for today. Open your roadmap heatmap to inspect or pull a day forward."
+                      actionLabel="Open roadmap"
+                      actionHref={`/plans/${activePlan.id}`}
                     />
                   ) : (
-                    <div className="rounded-[13.5px] bg-[var(--bg-surface)] px-4 md:px-6">
+                    <div className="rounded-[13.5px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 md:px-6">
                       <Reorder.Group
                         axis="y"
                         values={orderedTodayTasks}
@@ -334,6 +355,13 @@ export default function DashboardPage() {
                             <Reorder.Item
                               key={task.id}
                               value={task}
+                              onDragEnd={() => {
+                                if (orderedIds.some((id, index) => id !== serverTodayTasks[index]?.id)) {
+                                  reorder.mutate({ plan_id: activePlan.id, scheduled_date: today, ordered_task_ids: orderedIds }, {
+                                    onError: () => setOrderedIds(serverTodayTasks.map((item) => item.id)),
+                                  });
+                                }
+                              }}
                               initial={reduced ? false : { opacity: 0, y: 12 }}
                               animate={{ opacity: isDone ? 0.56 : 1, y: 0 }}
                               transition={{
@@ -361,7 +389,8 @@ export default function DashboardPage() {
                                 <div className="min-w-0 flex-1">
                                   <div className="flex flex-wrap items-center gap-2 font-mono text-[10px] uppercase tracking-[0.08em] text-[var(--fg-muted)]">
                                     <span>[ {task.topicTag} ]</span>
-                                    <span>DAY {task.dayIndex}</span>
+                                    <span>DAY {task.dayNumber}</span>
+                                    <span>{task.difficulty}</span>
                                   </div>
                                   <p
                                     className={`mt-1 text-base font-medium leading-[1.3] md:text-lg ${
@@ -383,7 +412,7 @@ export default function DashboardPage() {
                                     onClick={() => handleMoveTomorrow(task)}
                                     title={`Reschedule to ${tomorrow}`}
                                     aria-label={`Move "${task.title}" to tomorrow`}
-                                    className="px-link-sweep inline-flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-[0.06em] text-[var(--fg-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-blue)] rounded-[4px]"
+                                    className="px-link-sweep inline-flex items-center gap-1.5 rounded-[4px] font-mono text-[11px] uppercase tracking-[0.06em] text-[var(--fg-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-blue)]"
                                   >
                                     <CalendarArrowUp className="h-3.5 w-3.5" aria-hidden="true" />
                                     <span className="hidden sm:inline">Tomorrow</span>

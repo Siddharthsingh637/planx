@@ -3,7 +3,7 @@
 import { Button } from "@planx/ui";
 import { useQuery } from "@tanstack/react-query";
 import { Moon, RefreshCw, Sun } from "lucide-react";
-import { fetchHealth } from "@/lib/api";
+import { apiJson, fetchHealth } from "@/lib/api";
 import { useUIStore } from "@/stores/ui-store";
 
 export function HealthStatus() {
@@ -15,17 +15,25 @@ export function HealthStatus() {
     queryFn: fetchHealth,
   });
 
-  const statusLabel = isLoading
+  const readiness = useQuery({
+    queryKey: ["readiness"],
+    queryFn: () => apiJson<{ status: "ready" }>("/ready"),
+    retry: false,
+  });
+
+  const statusLabel = isLoading || readiness.isLoading
     ? "CHECKING"
     : error
       ? "UNREACHABLE"
-      : data?.status === "ok"
+      : readiness.isError
+        ? "DATABASE UNAVAILABLE"
+        : data?.status === "ok"
         ? "OPERATIONAL"
         : "UNKNOWN";
 
   const statusDotColor = isLoading
     ? "var(--accent-yellow)"
-    : error
+    : error || readiness.isError
       ? "var(--accent-orange)"
       : "var(--accent-blue)";
 
@@ -77,8 +85,8 @@ export function HealthStatus() {
             <Button
               variant="primary"
               size="sm"
-              onClick={() => void refetch()}
-              disabled={isFetching}
+              onClick={() => { void refetch(); void readiness.refetch(); }}
+              disabled={isFetching || readiness.isFetching}
             >
               <RefreshCw
                 className={`h-3.5 w-3.5 ${isFetching ? "animate-spin motion-reduce:animate-none" : ""}`}
@@ -88,11 +96,11 @@ export function HealthStatus() {
             </Button>
           </div>
 
-          {error ? (
+          {error || readiness.error ? (
             <p className="mt-6 font-mono text-xs text-[var(--accent-orange)]">
               {error instanceof Error
                 ? error.message
-                : "Could not reach the API server."}
+                : readiness.error?.message ?? "Could not reach the API server."}
             </p>
           ) : null}
 
@@ -133,10 +141,6 @@ export function HealthStatus() {
         </section>
       </main>
 
-      <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-subtle)] pt-6 font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--fg-muted)]">
-        <span>Setup milestone — no product features</span>
-        <span>Geist Sans + Geist Mono</span>
-      </footer>
     </div>
   );
 }

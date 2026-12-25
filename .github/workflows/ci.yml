@@ -10,6 +10,20 @@ jobs:
   checks:
     name: Lint, Type Check, Test
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: planx_ci
+          POSTGRES_PASSWORD: planx_ci
+          POSTGRES_DB: planx_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U planx_ci -d planx_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
 
     steps:
       - name: Checkout repository
@@ -39,7 +53,9 @@ jobs:
         run: uv sync --frozen --dev
 
       - name: Export OpenAPI schema and verify generated types
-        run: pnpm generate:types
+        run: |
+          pnpm generate:types
+          git diff --exit-code -- packages/types/src/generated/api.d.ts
 
       - name: Lint (web + api + packages)
         run: pnpm lint
@@ -48,6 +64,8 @@ jobs:
         run: pnpm typecheck
 
       - name: Test (web + api)
+        env:
+          TEST_DATABASE_URL: postgresql+asyncpg://planx_ci:planx_ci@localhost:5432/planx_test
         run: pnpm test
 
       - name: Build (web + api + packages)

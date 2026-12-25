@@ -17,8 +17,8 @@ Once a plan is active, PlanX becomes a daily execution partner. Users can open t
 1. **Deterministic scheduling, creative content.** Dates, task order, streaks, and completion percentages are always computed in backend code. The LLM only generates plan content and conversational phrasing.
 2. **User-scoped safety by construction.** Every assistant tool call executes on behalf of the authenticated user only — never crossing tenant boundaries.
 3. **Original content only.** Built-in study catalogs (including DSA topics) are curated internally. PlanX does not scrape or reproduce paid or copyrighted problem sheets.
-4. **Provider-agnostic AI.** All LLM calls run exclusively on the backend behind a provider adapter (Gemini free tier in MVP), making future model swaps straightforward.
-5. **Accessible, fast, low-friction.** MVP voice uses the browser Web Speech API (zero paid voice vendor cost) and ships with light/dark themes and `prefers-reduced-motion` support.
+4. **Provider-agnostic AI.** All LLM calls run exclusively on the backend behind an OpenRouter provider adapter, making future model swaps straightforward.
+5. **Accessible, fast, low-friction.** Voice uses short-lived Gemini Live grants when configured, with text fallback and ships with light/dark themes and `prefers-reduced-motion` support.
 
 ## What PlanX Is Not
 

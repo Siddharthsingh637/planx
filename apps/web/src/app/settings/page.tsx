@@ -2,16 +2,17 @@
 
 import { Button, Card, Input, Label } from "@planx/ui";
 import * as Switch from "@radix-ui/react-switch";
-import { Check, RotateCcw } from "lucide-react";
+import { Check } from "lucide-react";
 import { type FormEvent, useEffect, useState } from "react";
 import { AppShell } from "@/components/app-shell";
 import { DashboardSkeleton, ErrorState } from "@/components/state-views";
 import {
   useAppSnapshot,
-  useResetMockData,
   useUpdateProfile,
   useUpdateVoiceSettings,
 } from "@/hooks/use-planx-data";
+import { useSignOut } from "@/hooks/use-session";
+import { useRouter } from "next/navigation";
 import { useUIStore } from "@/stores/ui-store";
 
 const TIMEZONES = [
@@ -27,32 +28,27 @@ export default function SettingsPage() {
   const { data, isLoading, isError, refetch } = useAppSnapshot();
   const updateProfile = useUpdateProfile();
   const updateVoice = useUpdateVoiceSettings();
-  const resetMock = useResetMockData();
+  const signOut = useSignOut();
+  const router = useRouter();
 
   const theme = useUIStore((state) => state.theme);
   const setTheme = useUIStore((state) => state.setTheme);
 
   const [displayName, setDisplayName] = useState("");
-  const [email, setEmail] = useState("");
   const [timezone, setTimezone] = useState("Asia/Kolkata");
   const [savedBanner, setSavedBanner] = useState(false);
 
   useEffect(() => {
     if (!data) return;
     setDisplayName(data.user.displayName);
-    setEmail(data.user.email);
     setTimezone(data.user.timezone);
   }, [data]);
 
   const handleSaveProfile = async (e: FormEvent) => {
     e.preventDefault();
-    await updateProfile.mutateAsync({
-      displayName: displayName.trim() || "Learner",
-      email: email.trim(),
-      timezone,
+    updateProfile.mutate({ displayName: displayName.trim(), timezone }, {
+      onSuccess: () => setSavedBanner(true),
     });
-    setSavedBanner(true);
-    setTimeout(() => setSavedBanner(false), 2400);
   };
 
   return (
@@ -74,7 +70,7 @@ export default function SettingsPage() {
         ) : isError || !data ? (
           <div className="mt-8">
             <ErrorState
-              message="Could not load settings from local mock storage."
+              message="Could not load your settings."
               onRetry={() => void refetch()}
             />
           </div>
@@ -102,8 +98,8 @@ export default function SettingsPage() {
                   <Input
                     id="settings-email"
                     type="email"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
+                    value={data.user.email}
+                    readOnly
                     className="mt-1.5"
                   />
                 </div>
@@ -123,8 +119,9 @@ export default function SettingsPage() {
                   </select>
                 </div>
 
+                {updateProfile.error ? <p role="alert" className="text-sm text-[var(--accent-orange)]">{updateProfile.error.message}</p> : null}
                 <div className="flex flex-wrap items-center gap-3 pt-2">
-                  <Button type="submit" variant="primary" size="md">
+                  <Button type="submit" variant="primary" size="md" disabled={updateProfile.isPending}>
                     Save profile
                   </Button>
                   {savedBanner ? (
@@ -169,7 +166,7 @@ export default function SettingsPage() {
             <Card className="p-6">
               <h2 className="text-lg font-semibold">Voice assistant</h2>
               <p className="mt-1 text-sm text-[var(--fg-secondary)]">
-                Uses your browser Web Speech API. Microphone listens only after you tap it.
+                Spoken text replies use your browser voice. Live voice starts when you open the microphone.
               </p>
 
               <div className="mt-5 space-y-5">
@@ -215,23 +212,12 @@ export default function SettingsPage() {
               </div>
             </Card>
 
-            {/* Demo Reset */}
-            <Card className="flex flex-wrap items-center justify-between gap-4 p-6">
-              <div>
-                <h2 className="text-lg font-semibold">Reset mock workspace</h2>
-                <p className="mt-1 text-sm text-[var(--fg-secondary)]">
-                  Restore the default sample DSA plan and conversation transcript.
-                </p>
-              </div>
-              <Button
-                variant="secondary"
-                size="sm"
-                onClick={() => resetMock.mutate()}
-                disabled={resetMock.isPending}
-              >
-                <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-                Reset data
+            {updateVoice.error ? <p role="alert" className="text-sm text-[var(--accent-orange)]">{updateVoice.error.message}</p> : null}
+            <Card className="p-6">
+              <Button variant="secondary" disabled={signOut.isPending} onClick={() => signOut.mutate(undefined, { onSuccess: () => router.replace("/login") })}>
+                Sign out
               </Button>
+              {signOut.error ? <p role="alert" className="mt-2 text-sm text-[var(--accent-orange)]">{signOut.error.message}</p> : null}
             </Card>
           </div>
         )}

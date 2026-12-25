@@ -2,7 +2,7 @@
 
 import * as Dialog from "@radix-ui/react-dialog";
 import { Button, VoiceIndicator } from "@planx/ui";
-import { Maximize2, Mic, X } from "lucide-react";
+import { Maximize2, X } from "lucide-react";
 import Link from "next/link";
 import { AssistantConsole } from "@/components/assistant/assistant-console";
 import { useUIStore } from "@/stores/ui-store";
@@ -14,24 +14,13 @@ export function FloatingAssistant() {
 
   return (
     <Dialog.Root open={open} onOpenChange={setOpen}>
-      <Dialog.Trigger asChild>
-        <button
-          type="button"
-          aria-label="Open PlanX voice assistant"
-          className="fixed right-4 bottom-20 z-40 inline-flex h-12 items-center gap-2.5 rounded-[13.5px] border border-[var(--border-strong)] bg-[var(--fg-primary)] px-4 font-mono text-[11px] font-medium uppercase tracking-[0.08em] text-[var(--bg-primary)] transition-transform duration-[320ms] ease-[cubic-bezier(0.36,0.33,0,1)] hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-blue)] focus-visible:ring-offset-2 motion-reduce:transition-none md:right-7 md:bottom-7"
-        >
-          <Mic className="h-4 w-4" aria-hidden="true" />
-          <span className="hidden sm:inline">Assistant</span>
-        </button>
-      </Dialog.Trigger>
-
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-50 bg-black/45 backdrop-blur-[2px]" />
-        <Dialog.Content className="fixed right-0 bottom-0 z-50 flex h-[86vh] w-full max-w-[460px] flex-col overflow-hidden rounded-t-[13.5px] border border-[var(--border-subtle)] bg-[var(--bg-primary)] sm:right-5 sm:bottom-5 sm:h-[640px] sm:max-h-[calc(100vh-40px)] sm:rounded-[13.5px]">
+        <Dialog.Content className="fixed right-0 bottom-0 z-50 flex h-[86vh] w-full max-w-[480px] flex-col overflow-hidden rounded-t-[13.5px] border border-[var(--border-subtle)] bg-[var(--bg-primary)] sm:right-5 sm:bottom-5 sm:h-[660px] sm:max-h-[calc(100vh-40px)] sm:rounded-[13.5px]">
           <div className="flex items-center justify-between gap-2 border-b border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-3">
             <div className="flex items-center gap-2.5">
               <Dialog.Title className="font-mono text-xs font-medium uppercase tracking-[0.1em]">
-                PlanX Assistant
+                Voice Agent
               </Dialog.Title>
               <VoiceIndicator state={voiceState} compact />
             </div>
@@ -40,7 +29,7 @@ export function FloatingAssistant() {
                 <Button
                   variant="ghost"
                   size="sm"
-                  aria-label="Open full-screen assistant"
+                  aria-label="Open full-screen voice agent"
                   className="h-8 w-8 px-0"
                 >
                   <Maximize2 className="h-3.5 w-3.5" aria-hidden="true" />
@@ -50,7 +39,7 @@ export function FloatingAssistant() {
                 <Button
                   variant="ghost"
                   size="sm"
-                  aria-label="Close assistant panel"
+                  aria-label="Close voice agent"
                   className="h-8 w-8 px-0"
                 >
                   <X className="h-4 w-4" aria-hidden="true" />
@@ -59,7 +48,7 @@ export function FloatingAssistant() {
             </div>
           </div>
           <Dialog.Description className="sr-only">
-            Talk or type to view today&apos;s plan, mark tasks complete, or reschedule.
+            Invoke voice or text commands scoped strictly to your plans. Edits require confirmation.
           </Dialog.Description>
 
           <div className="min-h-0 flex-1">

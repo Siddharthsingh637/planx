@@ -3,7 +3,7 @@ import { baseConfig } from "@planx/config/eslint/base";
 export default [
   ...baseConfig,
   {
-    ignores: ["next-env.d.ts"],
+    ignores: ["next-env.d.ts", ".next/**", ".next-dev/**"],
   },
   {
     files: ["src/**/*.{ts,tsx}"],

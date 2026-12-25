@@ -4,7 +4,17 @@
 
 The PlanX backend (`apps/api`) is a modular FastAPI application using Python 3.12+, Pydantic v2, SQLAlchemy 2 (async) with `asyncpg`, PostgreSQL 16, and Alembic for all schema migrations. Dependencies and tooling are managed with `uv`.
 
-The backend is the single source of truth for authentication, data ownership, calendar dates, task ordering, progress metrics, rate limiting, and all LLM calls.
+The backend is the single source of truth for authentication, data ownership, N-day roadmap scheduling, calendar dates (`Asia/Kolkata`), phase continuity ($1 \dots N$), progress metrics, rate limiting, template caching, token/cost logging, and all LLM calls.
+
+### Live application
+
+The web app uses FastAPI sessions and PostgreSQL for accounts, roadmaps, tasks, settings and chat. New accounts start with no roadmaps or messages. Studio supports manual planning and can stream generated drafts when OpenRouter is configured. The DSA catalog migration installs PlanX-authored topics. The application has no demo account, workspace reset, or browser-local data mode.
+
+### Local setup
+
+Copy `.env.example` to `.env`, start PostgreSQL with `docker compose up -d postgres`, and apply the migrations with `cd apps/api && uv run alembic upgrade head`. Run `pnpm dev` from the repository root. The web app defaults to `http://localhost:3000` and the API to `http://localhost:8000`. Browser deployments can set `NEXT_PUBLIC_API_URL` through the web environment.
+
+Configure `OPENROUTER_API_KEY`, `OPENROUTER_MODEL_PLANNER` and `OPENROUTER_MODEL_ASSISTANT` to enable the AI planner and text assistant. Configure `GEMINI_API_KEY` and `GEMINI_LIVE_MODEL` for Gemini Live. Configure the Google OAuth credentials and the registered callback to enable Google sign-in. Manual Studio, email authentication, tasks and progress work with PostgreSQL alone.
 
 ## API Foundation
 
@@ -17,10 +27,27 @@ The backend is the single source of truth for authentication, data ownership, ca
 
 - Email signup and login use Argon2id with a six-character minimum. Accounts use case-insensitive email uniqueness. A profile can update its display name and IANA timezone. Login email is read-only.
 - `__Host-planx_session` is an opaque Secure, HttpOnly, SameSite=Lax cookie. The database stores a SHA-256 digest, a sliding 30-minute idle expiry and a seven-day absolute expiry. Rotation revokes the previous token and preserves the original absolute expiry. Logout revokes the active token and clears the cookie.
-- The API validates the configured web origin on writes. Protected writes also require `X-CSRF-Token` from the current `AuthSession`. Signup and login accept JSON. Auth routes share an in-memory limit of 10 requests per minute per IP.
+- The API validates the configured web origin on writes. Protected writes also require `X-CSRF-Token` from the current `AuthSession`. Signup and login accept JSON. Sign-in routes share an in-memory limit of 10 requests per minute per IP. Session and provider reads have a separate 120-per-minute bucket.
 - Google sign-in uses an authorization code, S256 PKCE, and signed five-minute browser state. It verifies the ID token signature, issuer, audience, expiry, nonce and verified email. Returning users resolve by Google subject. A new subject with a matching account email receives `409 email_conflict`.
 - Local defaults are `http://localhost:3000` for the web origin and `http://localhost:8000/api/v1/auth/google/callback` for the callback. Configure `CORS_ORIGINS`, `OAUTH_GOOGLE_REDIRECT_URI` and both Google credentials for deployment. Set a shared random `SESSION_SECRET` of at least 32 bytes in production or for multiple workers. Single-process development can use an ephemeral secret.
 - Active-plan selection uses the signed-in user's plan scope and a same-owner foreign key. Selection stores the preference. Plan status transitions belong to the roadmap module.
+
+## UI-to-Backend Capability Matrix
+
+Every route and action in `apps/web` maps directly to backend endpoints and tables:
+
+| UI Surface / Route | User Actions & Displayed Data | Backend Endpoints | Primary Tables |
+| --- | --- | --- | --- |
+| **Auth (`/login`, `/signup`)** | Google OAuth sign-in, email/password signup & login, sign out | `GET /api/v1/auth/google/start`, `GET /api/v1/auth/google/callback`, `POST /api/v1/auth/signup`, `POST /api/v1/auth/login`, `POST /api/v1/auth/logout`, `GET /api/v1/auth/me` | `users`, `oauth_accounts`, `sessions` |
+| **Shell (`AppShell`, Top Bar, `⌘K`)** | Active plan switcher, IST date, theme (client), quick route/plan jump | `GET /api/v1/plans`, `PUT /api/v1/users/me/active-plan` | `users`, `plans` |
+| **Today (`/dashboard`)** | Active day badge (`DAY X OF N`), progress ring, overdue strip, **drag-reorderable** Today checklist, toggle done, move to tomorrow | `GET /api/v1/today`, `PATCH /api/v1/tasks/{task_id}/status`, `POST /api/v1/tasks/{task_id}/reschedule`, `POST /api/v1/tasks/reorder` | `plans`, `plan_days`, `tasks` |
+| **My Plans (`/plans`)** | Plan cards filtered by `all`/`active`/`paused`/`archived`, progress %, remaining days, set active | `GET /api/v1/plans`, `POST /api/v1/plans/{plan_id}/activate` | `plans`, `tasks`, `users` |
+| **Roadmap (`/plans/[id]`, `/plan`)** | Phase Journey Bar, N-day heatmap (`done`/`partial`/`missed`/`upcoming`/`rest`), Day Detail Drawer, notes, lifecycle (`Pause`, `Extend`, `Shorten`, `Regenerate Remaining`, `Duplicate`, `Archive`), revision log | `GET /api/v1/plans/{plan_id}`, `PATCH /api/v1/plans/{plan_id}/status`, `POST /api/v1/plans/{plan_id}/adjust`, `POST /api/v1/plans/{plan_id}/regenerate-remaining`, `POST /api/v1/plans/{plan_id}/duplicate`, `PATCH /api/v1/plans/{plan_id}/days/{day_number}/notes` | `plans`, `phases`, `plan_days`, `tasks`, `plan_revisions` |
+| **Planner Studio (`/studio`)** | 7-step flow: track/custom track, $N$ days (`7..365`), weekday/weekend split, rest days, weak topics, prompt, SSE streaming chunks, **pre-save NL refine & customizer**, Save & Activate | `POST /api/v1/plans/preview-outline`, `POST /api/v1/plans/generate/stream`, `POST /api/v1/plans/refine-draft`, `POST /api/v1/plans` | `plans`, `phases`, `plan_days`, `tasks`, `plan_revisions`, `ai_cache`, `ai_usage` |
+| **Voice Agent (`/assistant` + Modal)** | Transcript, `spokenSummary`, `richDetails`, `toolEvents`, **Confirmation Cards** (`Confirm & Save` / `Dismiss`), Studio draft handoff, clear chat | `GET /api/v1/assistant/messages`, `POST /api/v1/assistant/message`, `POST /api/v1/assistant/confirmations/{message_id}`, `DELETE /api/v1/assistant/messages` | `assistant_messages`, `plans`, `tasks`, `plan_revisions`, `ai_usage`, `ai_cache` |
+| **Progress (`/progress`)** | Streak, completion %, logged hours, overdue count, Planned vs. Actual cumulative chart, topic coverage breakdown | `GET /api/v1/progress` | `plans`, `plan_days`, `tasks` |
+| **Settings (`/settings`)** | Display name, read-only email, timezone (`Asia/Kolkata`), TTS toggle, speech rate, voice selection | `PATCH /api/v1/users/me`, `PATCH /api/v1/users/me/voice-settings` | `users` |
+| **Status (`/status`)** | Backend health check | `GET /health` | — |
 
 ## Module Structure
 
@@ -28,237 +55,367 @@ Product logic lives under `apps/api/app/modules/<module>/`:
 
 | Module | Responsibility |
 | --- | --- |
-| `auth` | OAuth 2.0 login/callback (Google), secure session creation/revocation, Argon2 password hashing utility (for any password-based auth), current-user dependency, timezone preference. |
-| `goals` | CRUD for learning goals (title, category, target days, daily minutes, rest days, status). |
-| `plans` | AI plan generation orchestration, Pydantic validation of LLM output, single-retry error handling, deterministic date/order assignment, plan versioning. |
-| `tasks` | Today view queries, overdue aggregation, status transitions (`pending`, `done`, `skipped`), single & bulk rescheduling, progress calculation. |
-| `assistant` | Chat/voice turn endpoint, typed LLM tool registry, execution loop scoped to `current_user.id`, conversation persistence, concise TTS-friendly responses. |
-| `dsa_catalog` | PlanX's own curated original catalog of DSA topics, subtopics, prerequisites, and estimated study minutes. Never scraped from Striver/TUF or copyrighted sources. |
+| `auth` | Google OAuth 2.0 PKCE login/callback, email/password signup & login with Argon2id, SHA-256 opaque session tokens (`HttpOnly` cookies), `get_current_user` dependency, CSRF origin verification. |
+| `users` | User profile & timezone updates (`Asia/Kolkata` default), active roadmap selection (`active_plan_id`), and persistent voice preferences (`tts_enabled`, `speech_rate`, `selected_voice_name`). |
+| `plans` | N-day roadmap CRUD, SSE sequential chunked generation with OpenRouter, Pydantic schema validation + 1 repair retry, pre-save NL draft refinement, lifecycle actions (`pause`, `resume`, `extend`, `shorten`, `regenerate_remaining`, `duplicate`, `archive`), `plan_revisions` versioning, preset template caching. |
+| `tasks` | Today checklist & overdue queries, drag-and-drop `order_in_day` persistence, status transitions (`pending`, `done`, `skipped`), single-task rescheduling (syncing `day_number` & `phase_id`), day notes persistence. |
+| `progress` | Deterministic server-side computation of streaks, completion percentages, logged vs. planned minutes, cumulative `timeline_points[]`, and `topic_coverage[]`. |
+| `assistant` | Conversational text/voice turns, prompt-injection `<user_goal_input>` delimiters, typed user-scoped tool registry (`get_today_plan`, `get_progress`, `explain_topic`, `switch_plan`, `mark_done`, `reschedule_task`, `create_plan_from_prompt`, `adjust_plan`), and 2-phase HITL confirmation commit endpoint. |
+| `dsa_catalog` | PlanX's own curated original catalog of DSA topics, subtopics, difficulty levels, prerequisites, and estimated minutes. Zero scraped or copyrighted content. |
 
 Shared infrastructure lives in:
-- `app/core/`: settings, database engine/session factory, logging, timezone helpers, rate limiter, error handlers.
-- `app/providers/`: `LLMProvider` protocol and concrete adapters (`GeminiProvider` for MVP).
+- `app/core/`: settings, database engine/session factory, security helpers (Argon2id, cookie/CSRF helpers), deterministic N-day scheduler, rate limiter, error handlers.
+- `app/models/`: SQLAlchemy 2 declarative ORM models imported by Alembic.
+- `app/providers/`: OpenRouter structured generation and tool calling with per-user usage accounting.
 
 ## Layering Rule (`router > service > repository`)
 
-Every module follows strict unidirectional layering:
-
-```
+```text
 HTTP Request
    │
    ▼
-router.py       Parse/validate HTTP inputs (Pydantic), resolve auth & rate limits, map HTTP status codes.
+router.py       Parse/validate HTTP inputs (Pydantic), resolve current_user, enforce rate limits, return schemas / SSE.
    │            No business rules or direct SQLAlchemy queries.
    ▼
-service.py      Domain logic, ownership checks, deterministic date/progress math, LLM orchestration,
-   │            transaction boundaries, token usage logging.
+service.py      Domain logic, ownership checks, deterministic N-day scheduling, chunked LLM orchestration,
+   │            transaction boundaries, template caching, token/cost logging.
    ▼
-repository.py   Async SQLAlchemy queries strictly scoped by `user_id` (where applicable).
+repository.py   Async SQLAlchemy queries strictly scoped by `user_id`.
                 No FastAPI imports, no HTTP exceptions, no LLM calls.
 ```
 
-Cross-module reads/writes go through the target module's `service.py`, never by reaching into another module's `repository.py`.
+Cross-module reads/writes call the target module's `service.py`, never another module's `repository.py`.
 
-## Database Schema Draft
+## Database Schema & Alembic Migrations
 
-All schema changes occur exclusively via Alembic migrations. Primary keys are UUIDs; timestamps are `TIMESTAMPTZ` stored in UTC.
+All schema changes occur exclusively via Alembic migrations. Primary keys are UUIDs; instants are `TIMESTAMPTZ` (UTC); calendar dates are `DATE` (resolved in `user.timezone`, default `Asia/Kolkata`).
+
+### Migration `0001_initial_roadmap_schema` (Applied in Codebase)
+
+Covers `users`, `oauth_accounts`, `sessions`, `dsa_topics`, `plans`, `phases`, `plan_days`, `tasks`, `plan_revisions`, `assistant_messages`, `ai_usage`, and `ai_cache`.
+
+### Auth and user preference migrations
+
+- `0002_auth_sessions` adds the normalized email index, absolute session expiry and session lookup indexes. Existing session expiries past the seven-day bound are capped on upgrade.
+- `0003_user_preferences` adds active-plan selection, voice settings and the same-owner active-plan foreign key.
+- Revision `0004` adds roadmap concurrency versions and task events. `0005` adds versioned Studio drafts. Later migrations seed the DSA catalog, persist chat confirmations, log voice grants and record AI request endpoints.
+
+```text
+ALTER TABLE assistant_messages:
+  + spoken_summary        TEXT NULL
+  + rich_details          TEXT[] NOT NULL DEFAULT '{}'
+  + confirmation_json     JSONB NULL
+  + confirmation_expires_at TIMESTAMPTZ NULL
+```
+
+### Complete Table Specification
 
 ```text
 users
-  id                UUID PK
-  email             TEXT UNIQUE NOT NULL
-  display_name      TEXT NOT NULL
-  avatar_url        TEXT NULL
-  password_hash     TEXT NULL          -- Argon2id if password auth is enabled
-  timezone          TEXT NOT NULL DEFAULT 'Asia/Kolkata'
-  created_at        TIMESTAMPTZ NOT NULL
-  updated_at        TIMESTAMPTZ NOT NULL
+  id                      UUID PK
+  email                   TEXT UNIQUE NOT NULL
+  display_name            TEXT NOT NULL
+  avatar_url              TEXT NULL
+  password_hash           TEXT NULL          -- Argon2id
+  timezone                TEXT NOT NULL DEFAULT 'Asia/Kolkata'
+  active_plan_id          UUID NULL  -- FK (id, active_plan_id) -> plans(user_id, id)
+  tts_enabled             BOOLEAN NOT NULL DEFAULT TRUE
+  speech_rate             DOUBLE PRECISION NOT NULL DEFAULT 1.0
+  selected_voice_name     TEXT NULL
+  created_at              TIMESTAMPTZ NOT NULL
+  updated_at              TIMESTAMPTZ NOT NULL
 
 oauth_accounts
-  id                UUID PK
-  user_id           UUID FK -> users.id ON DELETE CASCADE
-  provider          TEXT NOT NULL      -- e.g. 'google'
-  provider_user_id  TEXT NOT NULL
+  id                      UUID PK
+  user_id                 UUID FK -> users.id ON DELETE CASCADE
+  provider                TEXT NOT NULL
+  provider_user_id        TEXT NOT NULL
   UNIQUE (provider, provider_user_id)
 
 sessions
-  id                UUID PK
-  user_id           UUID FK -> users.id ON DELETE CASCADE
-  token_hash        TEXT UNIQUE NOT NULL  -- SHA-256 hash of opaque session token
-  expires_at        TIMESTAMPTZ NOT NULL
-  revoked_at        TIMESTAMPTZ NULL
-  user_agent        TEXT NULL
-  created_at        TIMESTAMPTZ NOT NULL
-
-goals
-  id                UUID PK
-  user_id           UUID FK -> users.id ON DELETE CASCADE
-  title             TEXT NOT NULL
-  category          TEXT NOT NULL      -- 'dsa' | 'custom'
-  description       TEXT NULL
-  skill_level       TEXT NOT NULL      -- 'beginner' | 'intermediate' | 'advanced'
-  daily_minutes     INT NOT NULL
-  target_days       INT NOT NULL
-  start_date        DATE NOT NULL      -- local calendar date in user's timezone
-  rest_weekdays     INT[] NOT NULL DEFAULT '{}'  -- ISO weekdays 1..7
-  status            TEXT NOT NULL      -- 'active' | 'paused' | 'completed' | 'archived'
-  created_at        TIMESTAMPTZ NOT NULL
-  updated_at        TIMESTAMPTZ NOT NULL
+  id                      UUID PK
+  user_id                 UUID FK -> users.id ON DELETE CASCADE
+  token_hash              TEXT UNIQUE NOT NULL
+  expires_at              TIMESTAMPTZ NOT NULL
+  absolute_expires_at     TIMESTAMPTZ NOT NULL
+  revoked_at              TIMESTAMPTZ NULL
+  user_agent              TEXT NULL
+  created_at              TIMESTAMPTZ NOT NULL
 
 plans
-  id                UUID PK
-  user_id           UUID FK -> users.id ON DELETE CASCADE
-  goal_id           UUID FK -> goals.id ON DELETE CASCADE
-  version           INT NOT NULL
-  status            TEXT NOT NULL      -- 'active' | 'superseded'
-  llm_provider      TEXT NOT NULL
-  llm_model         TEXT NOT NULL
-  prompt_hash       TEXT NOT NULL
-  created_at        TIMESTAMPTZ NOT NULL
-  UNIQUE (goal_id, version)
+  id                      UUID PK
+  user_id                 UUID FK -> users.id ON DELETE CASCADE
+  title                   TEXT NOT NULL
+  track                   TEXT NOT NULL      -- 'placements'|'dsa'|'web-dev'|'data-science'|'aptitude'|'competitive-exams'|'system-design'|'custom'
+  custom_track_name       TEXT NULL
+  custom_track_description TEXT NULL
+  description             TEXT NULL
+  skill_level             TEXT NOT NULL      -- 'beginner'|'intermediate'|'advanced'
+  duration_days           INT NOT NULL       -- CHECK (duration_days >= 7 AND duration_days <= 365)
+  weekday_minutes         INT NOT NULL       -- CHECK (weekday_minutes > 0 AND weekday_minutes <= 960)
+  weekend_minutes         INT NOT NULL       -- CHECK (weekend_minutes > 0 AND weekend_minutes <= 960)
+  start_date              DATE NOT NULL
+  end_date                DATE NOT NULL
+  target_outcome          TEXT NULL
+  target_date             DATE NULL
+  rest_weekdays           INT[] NOT NULL DEFAULT '{}'  -- ISO weekdays 1..7
+  weak_topics             TEXT[] NOT NULL DEFAULT '{}'
+  status                  TEXT NOT NULL      -- 'draft'|'active'|'paused'|'completed'|'archived'
+  version                 INT NOT NULL DEFAULT 1
+  accent                  TEXT NOT NULL DEFAULT 'blue'
+  source_prompt           TEXT NULL
+  llm_provider            TEXT NULL
+  llm_model               TEXT NULL
+  prompt_hash             TEXT NULL
+  created_at              TIMESTAMPTZ NOT NULL
+  updated_at              TIMESTAMPTZ NOT NULL
+  INDEX (user_id, status)
+
+phases
+  id                      UUID PK
+  plan_id                 UUID FK -> plans.id ON DELETE CASCADE
+  user_id                 UUID FK -> users.id ON DELETE CASCADE
+  phase_index             INT NOT NULL       -- 1-based contiguous
+  title                   TEXT NOT NULL
+  goal                    TEXT NOT NULL
+  summary                 TEXT NULL
+  start_day               INT NOT NULL       -- 1..duration_days
+  end_day                 INT NOT NULL       -- start_day..duration_days (contiguous, zero gaps)
+  accent                  TEXT NOT NULL DEFAULT 'blue'
+  UNIQUE (plan_id, phase_index)
+  CHECK (start_day >= 1 AND end_day >= start_day)
+
+plan_days
+  id                      UUID PK
+  plan_id                 UUID FK -> plans.id ON DELETE CASCADE
+  phase_id                UUID FK -> phases.id ON DELETE CASCADE
+  user_id                 UUID FK -> users.id ON DELETE CASCADE
+  day_number              INT NOT NULL       -- 1..duration_days
+  scheduled_date          DATE NOT NULL      -- assigned deterministically in code
+  theme                   TEXT NOT NULL
+  target_minutes          INT NOT NULL
+  is_rest_day             BOOLEAN NOT NULL DEFAULT FALSE
+  notes                   TEXT NOT NULL DEFAULT ''
+  UNIQUE (plan_id, day_number)
+  INDEX (user_id, scheduled_date)
 
 tasks
-  id                UUID PK
-  user_id           UUID FK -> users.id ON DELETE CASCADE
-  goal_id           UUID FK -> goals.id ON DELETE CASCADE
-  plan_id           UUID FK -> plans.id ON DELETE CASCADE
-  catalog_topic_id  UUID NULL FK -> dsa_catalog_topics.id
-  title             TEXT NOT NULL
-  summary           TEXT NULL
-  day_index         INT NOT NULL       -- 1-based sequence generated in code
-  order_in_day      INT NOT NULL       -- 1-based position within day
-  scheduled_date    DATE NOT NULL      -- assigned in code from goal.start_date & rest_weekdays
-  estimated_minutes INT NOT NULL
-  status            TEXT NOT NULL      -- 'pending' | 'done' | 'skipped'
-  completed_at      TIMESTAMPTZ NULL
-  reschedule_count  INT NOT NULL DEFAULT 0
-  created_at        TIMESTAMPTZ NOT NULL
-  updated_at        TIMESTAMPTZ NOT NULL
+  id                      UUID PK
+  user_id                 UUID FK -> users.id ON DELETE CASCADE
+  plan_id                 UUID FK -> plans.id ON DELETE CASCADE
+  phase_id                UUID FK -> phases.id ON DELETE CASCADE
+  plan_day_id             UUID FK -> plan_days.id ON DELETE CASCADE
+  catalog_topic_id        UUID NULL FK -> dsa_topics.id
+  title                   TEXT NOT NULL
+  summary                 TEXT NOT NULL DEFAULT ''
+  topic_tag               TEXT NOT NULL
+  difficulty              TEXT NOT NULL DEFAULT 'core'  -- 'foundation'|'core'|'advanced'
+  day_number              INT NOT NULL
+  order_in_day            INT NOT NULL
+  scheduled_date          DATE NOT NULL
+  estimated_minutes       INT NOT NULL
+  status                  TEXT NOT NULL DEFAULT 'pending'  -- 'pending'|'done'|'skipped'
+  completed_at            TIMESTAMPTZ NULL
+  reschedule_count        INT NOT NULL DEFAULT 0
+  notes                   TEXT NOT NULL DEFAULT ''
+  resources               TEXT[] NOT NULL DEFAULT '{}'
+  created_at              TIMESTAMPTZ NOT NULL
+  updated_at              TIMESTAMPTZ NOT NULL
   INDEX (user_id, scheduled_date, status)
+  INDEX (plan_id, day_number, order_in_day)
 
-dsa_catalog_topics
-  id                UUID PK
-  slug              TEXT UNIQUE NOT NULL
-  title             TEXT NOT NULL
-  category          TEXT NOT NULL      -- e.g. 'arrays', 'trees', 'graphs', 'dp'
-  difficulty        TEXT NOT NULL      -- 'foundation' | 'core' | 'advanced'
-  sort_order        INT NOT NULL
-  estimated_minutes INT NOT NULL
-  notes             TEXT NOT NULL      -- original PlanX study guidance
+plan_revisions
+  id                      UUID PK
+  plan_id                 UUID FK -> plans.id ON DELETE CASCADE
+  user_id                 UUID FK -> users.id ON DELETE CASCADE
+  version                 INT NOT NULL
+  prompt                  TEXT NOT NULL      -- original prompt or refinement instruction
+  change_summary          TEXT NOT NULL
+  diff_summary            TEXT[] NOT NULL DEFAULT '{}'
+  snapshot_json           JSONB NOT NULL
+  created_at              TIMESTAMPTZ NOT NULL
+  UNIQUE (plan_id, version)
+
+dsa_topics
+  id                      UUID PK
+  slug                    TEXT UNIQUE NOT NULL
+  title                   TEXT NOT NULL
+  category                TEXT NOT NULL
+  difficulty              TEXT NOT NULL      -- 'foundation'|'core'|'advanced'
+  sort_order              INT NOT NULL
+  estimated_minutes       INT NOT NULL
+  notes                   TEXT NOT NULL      -- original PlanX study guidance
 
 assistant_messages
-  id                UUID PK
-  user_id           UUID FK -> users.id ON DELETE CASCADE
-  role              TEXT NOT NULL      -- 'user' | 'assistant' | 'tool'
-  content           TEXT NOT NULL
-  tool_name         TEXT NULL
-  tool_payload      JSONB NULL
-  created_at        TIMESTAMPTZ NOT NULL
+  id                      UUID PK
+  user_id                 UUID FK -> users.id ON DELETE CASCADE
+  role                    TEXT NOT NULL      -- 'user'|'assistant'|'tool'
+  content                 TEXT NOT NULL
+  spoken_summary          TEXT NULL          -- concise TTS string [planned]
+  rich_details            TEXT[] NOT NULL DEFAULT '{}'  -- [planned]
+  tool_name               TEXT NULL
+  tool_payload            JSONB NULL
+  confirmation_json       JSONB NULL         -- serialized VoiceConfirmationAction [planned]
+  confirmation_status     TEXT NULL          -- 'pending'|'confirmed'|'dismissed' [planned]
+  created_at              TIMESTAMPTZ NOT NULL
   INDEX (user_id, created_at)
 
-ai_usage_logs
-  id                UUID PK
-  user_id           UUID FK -> users.id ON DELETE CASCADE
-  feature           TEXT NOT NULL      -- 'plan_generation' | 'assistant' | 'explain_topic'
-  provider          TEXT NOT NULL
-  model             TEXT NOT NULL
-  prompt_tokens     INT NOT NULL
-  completion_tokens INT NOT NULL
-  total_tokens      INT NOT NULL
-  estimated_cost_usd NUMERIC(10, 6) NOT NULL DEFAULT 0
-  latency_ms        INT NOT NULL
-  cache_hit         BOOLEAN NOT NULL DEFAULT FALSE
-  success           BOOLEAN NOT NULL
-  created_at        TIMESTAMPTZ NOT NULL
+ai_usage
+  id                      UUID PK
+  user_id                 UUID FK -> users.id ON DELETE CASCADE
+  feature                 TEXT NOT NULL      -- 'plan_generation'|'plan_refinement'|'assistant'|'explain_topic'
+  provider                TEXT NOT NULL
+  model                   TEXT NOT NULL
+  prompt_tokens           INT NOT NULL
+  completion_tokens       INT NOT NULL
+  total_tokens            INT NOT NULL
+  estimated_cost_usd      NUMERIC(10, 6) NOT NULL DEFAULT 0
+  latency_ms              INT NOT NULL
+  cache_hit               BOOLEAN NOT NULL DEFAULT FALSE
+  success                 BOOLEAN NOT NULL
+  created_at              TIMESTAMPTZ NOT NULL
   INDEX (user_id, created_at)
 
 ai_cache
-  cache_key         TEXT PRIMARY KEY   -- SHA-256 of normalized request + model + schema version
-  feature           TEXT NOT NULL
-  response_json     JSONB NOT NULL
-  expires_at        TIMESTAMPTZ NOT NULL
-  created_at        TIMESTAMPTZ NOT NULL
+  cache_key               TEXT PRIMARY KEY   -- SHA-256 of normalized (track, duration_days, skill_level, model, schema_version)
+  feature                 TEXT NOT NULL
+  response_json           JSONB NOT NULL
+  expires_at              TIMESTAMPTZ NOT NULL
+  created_at              TIMESTAMPTZ NOT NULL
 ```
 
-## Authentication Flow (OAuth 2.0 + Secure Sessions)
+## REST & SSE API Contract (`/api/v1`)
 
-1. Client hits `GET /auth/google/start`. Backend generates a cryptographically random `state` (and PKCE `code_verifier`), stores them in a short-lived signed `HttpOnly` cookie, and redirects to Google's authorization endpoint.
-2. Google redirects back to `GET /auth/google/callback?code=...&state=...`.
-3. Backend validates `state`, exchanges `code` + `code_verifier` for tokens server-side, verifies the ID token signature and issuer/audience, and resolves or creates the `users` + `oauth_accounts` record.
-4. Backend generates an opaque 32-byte random session token, stores only its SHA-256 `token_hash` in `sessions`, and sets the token in a cookie with `HttpOnly`, `Secure` (in production), `SameSite=Lax`, and an explicit expiry.
-5. Every protected endpoint resolves `current_user` from the session cookie (verifying non-expired and non-revoked). CSRF protection uses `SameSite=Lax` plus origin checking on state-changing requests.
-6. `POST /auth/logout` marks `revoked_at = NOW()` and clears the cookie.
-7. If password-based authentication is ever added, passwords are hashed exclusively with **Argon2id** (`argon2-cffi`). Plaintext passwords are never logged or stored.
+All protected endpoints resolve `current_user` from the `HttpOnly` session cookie and scope every SQL query by `user_id = current_user.id`. Writes require the configured `Origin` and a session-bound CSRF header. Signup and login require the origin and JSON content.
 
-## Assistant Design (Typed User-Scoped Tools)
+### 1. Auth & User Preferences
 
-The assistant endpoint (`POST /assistant/message`) accepts user text (typed or transcribed by the browser Web Speech API) and returns:
-- `reply_text`: concise conversational text (safe to render and pass to `speechSynthesis`).
-- `executed_tools`: typed summary of actions taken so the UI can invalidate relevant TanStack Query caches (e.g., `["today"]`).
+| Method & Path | Request Body / Params | Response (`200`/`201`) | Notes |
+| --- | --- | --- | --- |
+| `GET /api/v1/auth/google/start` | `?intent=login` or `signup` | `302 Redirect` | Sets signed OAuth attempt cookie |
+| `GET /api/v1/auth/google/callback` | `?code=&state=` | `302 Redirect` to `/dashboard` or `/studio` | Verifies OAuth identity and sets session cookie |
+| `POST /api/v1/auth/signup` | `{ display_name, email, password, timezone? }` | `AuthSession` | Hashes password with Argon2id, creates session cookie |
+| `POST /api/v1/auth/login` | `{ email, password }` | `AuthSession` | Verifies Argon2id digest and creates session cookie |
+| `POST /api/v1/auth/logout` | — | `204 No Content` | Sets `sessions.revoked_at = NOW()` and clears cookie |
+| `GET /api/v1/auth/me` | — | `AuthSession` | Refreshes idle expiry and returns CSRF token |
+| `POST /api/v1/auth/session/rotate` | — | `AuthSession` | Replaces and revokes the session token |
+| `PATCH /api/v1/users/me` | `{ display_name?, timezone? }` | `{ user }` | Validates `ZoneInfo(timezone)` before saving |
+| `PATCH /api/v1/users/me/voice-settings` | `{ tts_enabled?, speech_rate?, selected_voice_name? }` | `{ voice_settings }` | Validates `speech_rate` in `0.7..1.5` |
+| `PUT /api/v1/users/me/active-plan` | `{ plan_id: UUID }` | `{ active_plan_id }` | Verifies ownership (`plan.user_id == current_user.id`) |
 
-The LLM never writes SQL and never accepts a `user_id` parameter. Tool dispatch injects `user_id = current_user.id` in backend code:
+### 2. Planner Studio (Generation, Pre-Save Customizer & Commit)
 
-| Tool Name | Input Schema (Pydantic) | Behavior |
-| --- | --- | --- |
-| `get_today_plan` | `{ target_date: date \| None = None }` | Reads tasks for the user's local today (or requested date) plus overdue items and computed progress summary. |
-| `mark_done` | `{ task_id: UUID }` | Verifies ownership (`task.user_id == current_user.id`), sets `status='done'` and `completed_at=NOW()`, returns updated task and today's progress. |
-| `reschedule_task` | `{ task_id: UUID, new_date: date }` | Verifies ownership, validates `new_date`, updates `scheduled_date` and increments `reschedule_count`. |
-| `explain_topic` | `{ topic: str, level: Literal["beginner","intermediate","advanced"] \| None = None }` | Checks `ai_cache`, otherwise calls `LLMProvider` for a concise, structured explanation tailored for study and reading aloud. |
+| Method & Path | Request Body | Response | Notes |
+| --- | --- | --- | --- |
+| `POST /api/v1/plans/preview-outline` | `PlanCreateRequest` | `PlanOutlineResponse` | Implemented baseline; returns contiguous `1..N` phase ranges + `cache_key` |
+| `POST /api/v1/plans/generate/stream` | `PlanCreateRequest` | `text/event-stream` (SSE) | Streams `outline` -> `phase_chunk` (with generated day themes + tasks) -> `complete` (unsaved draft payload) or `error` |
+| `POST /api/v1/plans/refine-draft` | `{ draft: DraftPayload, instruction: str }` | `{ draft: DraftPayload, change_summary: str, diff_summary: str[] }` | Stateless NL refinement (`make it harder`, `add more DP`, `compress to 60 days`) preserving manual edits before commit |
+| `POST /api/v1/plans` | `{ draft: DraftPayload, activate: bool = true }` | `RoadmapDetailResponse` (`201`) | Validates phase continuity `1..N` and day totals server-side; persists `plans` + `phases` + `plan_days` + `tasks` + `plan_revisions(v1)` in 1 transaction; updates `users.active_plan_id` if `activate=true` |
 
-Each tool call validates arguments with Pydantic before execution and validates tool outputs before returning them to the LLM. Maximum tool-call rounds per turn is strictly bounded (e.g., 3 rounds) to prevent runaway loops.
+### 3. Plans & Roadmap Lifecycle
 
-## Plan Generation Flow
+| Method & Path | Request Body / Params | Response | Notes |
+| --- | --- | --- | --- |
+| `GET /api/v1/plans` | `?status=all\|active\|paused\|archived` | `{ plans: PlanSummary[] }` | Includes computed `completed_tasks`, `total_tasks`, `current_day_number`, `remaining_days` |
+| `GET /api/v1/plans/{plan_id}` | — | `RoadmapDetailResponse` | Returns `plan`, `phases[]`, `plan_days[]`, `tasks[]`, `revisions[]` |
+| `POST /api/v1/plans/{plan_id}/activate` | — | `{ active_plan_id }` | Sets `users.active_plan_id` and resumes if paused (optional) |
+| `PATCH /api/v1/plans/{plan_id}/status` | `{ status: 'active'\|'paused'\|'archived' }` | `{ plan }` | If archiving active plan, auto-promotes newest non-archived plan or `null` |
+| `POST /api/v1/plans/{plan_id}/adjust` | `{ action: 'extend'\|'shorten'\|'make_harder'\|'add_topic', value }` | `RoadmapDetailResponse` | Mutates future days/tasks, creates `plan_revisions(v+1)` |
+| `POST /api/v1/plans/{plan_id}/regenerate-remaining` | — | `RoadmapDetailResponse` | Locks all `status='done'` tasks and `day_number < current_day`, rebalances/regenerates remaining days, creates `plan_revisions(v+1)` |
+| `POST /api/v1/plans/{plan_id}/duplicate` | — | `{ plan: PlanSummary }` (`201`) | Clones plan, phases, days, tasks (`status='pending'`, notes cleared) as `paused` v1 |
+| `PATCH /api/v1/plans/{plan_id}/days/{day_number}/notes` | `{ notes: str }` | `{ plan_day }` | Updates `plan_days.notes` for Day Detail Drawer |
+
+### 4. Today, Tasks & Progress
+
+| Method & Path | Request Body / Params | Response | Notes |
+| --- | --- | --- | --- |
+| `GET /api/v1/today` | `?plan_id=UUID` (defaults to `user.active_plan_id`) | `TodayResponse` | Returns `active_plan`, `current_day_number`, `today_date`, `today_tasks[]`, `overdue_tasks[]`, `today_minutes_total`, `today_minutes_done`, `streak_days`, `overall_completion_percent` |
+| `PATCH /api/v1/tasks/{task_id}/status` | `{ status: 'pending'\|'done'\|'skipped' }` | `{ task }` | Sets `completed_at = NOW()` when `done`, else `NULL` |
+| `POST /api/v1/tasks/{task_id}/reschedule` | `{ new_date: date }` | `{ task }` | Resolves matching `plan_day` if within plan window, syncs `day_number` + `phase_id`, increments `reschedule_count` |
+| `POST /api/v1/tasks/reorder` | `{ plan_id: UUID, scheduled_date: date, ordered_task_ids: UUID[] }` | `{ tasks: Task[] }` | Persists drag-and-drop `order_in_day` (`1..K`) from Today checklist |
+| `GET /api/v1/progress` | `?plan_id=UUID` | `ProgressResponse` | Returns KPI totals, `topic_coverage[]`, and `timeline_points[]` for Planned vs. Actual SVG chart |
+
+### 5. Voice Agent & Human-in-the-Loop Confirmations
+
+| Method & Path | Request Body / Params | Response | Notes |
+| --- | --- | --- | --- |
+| `GET /api/v1/assistant/messages` | `?limit=50` | `{ messages: AssistantMessage[] }` | Loads history + any pending `confirmation` cards |
+| `POST /api/v1/assistant/message` | `{ message: str, active_plan_id?: UUID }` | `{ user_message, assistant_message }` | Executes read tools immediately; for mutating intents (`mark_done`, `reschedule_task`, `switch_plan`, `adjust_plan`, `create_plan_from_prompt`), returns `confirmation` (`status='pending'`) without modifying plans/tasks |
+| `POST /api/v1/assistant/confirmations/{message_id}` | `{ decision: 'confirmed'\|'dismissed' }` | `{ assistant_message, affected: { plan_id?, task_id?, active_plan_id? } }` | Atomic DB execution on `confirmed`; `create_plan_draft` marks confirmed and UI opens `/studio` prefilled |
+| `DELETE /api/v1/assistant/messages` | — | `204 No Content` | Clears `assistant_messages` for `current_user.id` |
+
+## Chunked N-Day Plan Generation & Refinement Flow
 
 ```text
-Goal Input (validated by Pydantic)
+PlanCreateRequest (Pydantic-validated; 7 <= duration_days <= 365)
    │
    ▼
-Build constrained prompt (+ curated dsa_catalog topics if category == 'dsa')
-   │   Note: NO calendar dates requested from the LLM.
-   ▼
-Check ai_cache (normalized goal + model + prompt schema version)
-   │ miss
-   ▼
-Call LLMProvider.generate_structured() (Gemini free tier)
+Isolate user prompt inside <user_goal_input>...</user_goal_input> delimiters
    │
    ▼
-Validate JSON against GeneratedPlanSchema (Pydantic)
-   │ invalid? ──► Retry ONCE with validation error feedback
-   │ still invalid? ──► Log failure in ai_usage_logs, return clear 502 error
-   ▼
-Deterministic Scheduler (pure Python):
-   - Assigns day_index (1..N), order_in_day (1..K)
-   - Skips goal.rest_weekdays starting from goal.start_date
-   - Computes scheduled_date in user's timezone
-   - Computes total_days & total_minutes
-   ▼
-Persist plan + tasks in one DB transaction; mark previous active plan superseded
+Check ai_cache using SHA-256(track, duration_days, skill_level, schema_version)
+   ├── hit (and no custom prompt/weak topics): load reusable base template JSON
+   └── miss:
+         ▼
+         Phase Outline Step (deterministic day partition covering 1..N with zero gaps)
+         ▼
+         Sequential Phase Chunk Generation (plans >= 60 days generate 1 phase per chunk):
+            - Call LLMProvider.generate_structured() for content ONLY (no dates)
+            - Validate chunk against GeneratedPhaseChunkSchema (Pydantic)
+            - Invalid? Retry ONCE with exact validation error feedback
+            - Still invalid? Log failure in ai_usage_logs, yield SSE `error` event
+            - Valid? Yield SSE `phase_chunk` event so Studio Step 5 reveals sequentially
    │
    ▼
-Log token usage in ai_usage_logs & cache validated template JSON in ai_cache
+Deterministic Scheduler (pure Python in app/core/scheduler.py):
+   - Assigns calendar dates in user.timezone (default Asia/Kolkata)
+   - Applies weekday_minutes vs weekend_minutes caps & skips rest_weekdays
+   - Verifies phase ranges cover 1..N with zero gaps or overlaps
+   │
+   ▼
+Yield SSE `complete` event with unsaved DraftPayload for Studio Step 6 Customizer
+   │
+   ▼ (optional) POST /api/v1/plans/refine-draft (NL refinement before save)
+   ▼ (Step 7)  POST /api/v1/plans -> persist plan + phases + plan_days + tasks + v1 revision in 1 transaction
 ```
 
-## Rate Limiting
+## Assistant Design (Scoped Typed Tools + Human-in-the-Loop)
 
-- **Auth endpoints** (`/auth/*`): strict per-IP and per-session sliding window (e.g., 10 requests/minute on login/callback) to prevent brute-force and callback abuse.
-- **AI endpoints** (`/plans/generate`, `/assistant/message`, `/assistant/explain`): per-user AND per-IP limits (e.g., 15 assistant turns/minute, 5 plan generations/hour) to protect the Gemini free-tier quota.
-- **MVP backend:** in-process limiter wrapped behind a clean interface so it can move to Redis when scaling beyond one replica.
-- Exceeded limits return `429 Too Many Requests` with `Retry-After`.
+All assistant tool dispatch injects `user_id = current_user.id` in backend code. The LLM never supplies `user_id` and never writes SQL.
 
-## AI Token Budgets & Caching
+| Tool Name | Input Schema | Mutates? | Safety Behavior |
+| --- | --- | --- | --- |
+| `get_today_plan` | `{ target_date?: date }` | No | Immediate read of user's local today tasks & progress |
+| `get_progress` | `{ plan_id?: UUID }` | No | Returns streak, completion rate, logged hours, topic breakdown |
+| `explain_topic` | `{ topic: str, level?: str }` | No | Cached concise explanation + spoken summary |
+| `switch_plan` | `{ plan_id?: UUID, query?: str }` | **Yes (UI/User)** | Returns **Confirmation Card** -> commits `PUT /users/me/active-plan` on confirm |
+| `mark_done` | `{ task_id: UUID }` | **Yes** | Returns **Confirmation Card** -> commits `status='done'` on confirm |
+| `reschedule_task` | `{ task_id: UUID, new_date: date }` | **Yes** | Returns **Confirmation Card** -> updates `scheduled_date` on confirm |
+| `create_plan_from_prompt` | `{ prompt: str, track?: str, duration_days?: int }` | **Yes** | Returns **Planner Studio Draft** preview card -> opens `/studio` prefilled (never saves silently) |
+| `adjust_plan` | `{ plan_id: UUID, action: 'extend'\|'shorten'\|'make_harder'\|'add_topic', value?: str\|int }` | **Yes** | Returns **Confirmation Card** with before/after summary -> executes adjustment + creates revision on confirm |
 
-- Every LLM call writes a row to `ai_usage_logs` with `user_id`, `feature`, `provider`, `model`, `prompt_tokens`, `completion_tokens`, `total_tokens`, `estimated_cost_usd`, `latency_ms`, `cache_hit`, and `success`.
-- Enforce per-user daily token budgets (configurable via env) before calling the LLM; return a clear `429` budget message if exceeded.
-- **Caching:**
-  - `explain_topic` responses cached by normalized `(topic, level, model)` in `ai_cache` (TTL: 14 days).
-  - Generated plan *content* templates (without user dates) cached by normalized `(goal spec, catalog version, model)` (TTL: 7 days).
-  - Personal tool calls (`get_today_plan`, `mark_done`, `reschedule_task`) are **never** cached across users or across writes.
-- Hard output token caps (`max_output_tokens`) and concise system prompts keep voice replies crisp and cheap.
+## Web data flow
+
+The web session query hydrates from `GET /api/v1/auth/me`. TanStack Query keeps per-account plan lists, roadmap details, Today, progress and assistant history. The shared transport sends credentialed requests and attaches the session CSRF token on writes. Generated OpenAPI wire types are converted into view models at the adapter boundary.
+
+Studio creates an owned draft with `POST /api/v1/plans/drafts` for manual work or receives a draft in the final OpenRouter SSE event. It passes the draft ID, version and manual edits to `POST /api/v1/plans`. Saving the same draft again returns its persisted plan. Archive clears the selected plan. Multiple plans can stay active, and selecting a paused plan preserves its status and dates.
+
+The assistant requires a confirmation for changes. Plan creation opens Studio, where the learner can review the draft and explicitly save it. Gemini Live grants are issued for up to three minutes and audit the allowance issued. Actual microphone use occurs in the browser. The shared tool endpoint uses the same ownership and confirmation checks as text chat.
+
+## Security, Rate Limiting & Cost Controls
+
+- **Prompt-injection defense:** User prompt text is stripped of control markers and wrapped in `<user_goal_input>...</user_goal_input>` structural delimiters (`isolate_user_prompt`); system prompts treat contents strictly as untrusted learner goal data.
+- **Strict user-ID scoping:** Every repository query includes `WHERE user_id = :current_user_id`.
+- **Rate limiting:** Sliding window limiter behind an abstract interface (in-process for MVP, Redis-ready):
+  - Sign-in/session mutations: `10 req/min` per IP. Session hydration/provider reads: `120 req/min` per IP.
+  - Generation & refinement endpoints (`/api/v1/plans/generate/*`, `/refine-draft`, `/adjust`, `/regenerate-remaining`): `5 req/hour` per user
+  - Assistant endpoints (`/api/v1/assistant/message`): `20 req/min` per user
+  - Exceeded limits return `429 Too Many Requests` with `Retry-After`.
+- **Token & cost logging:** OpenRouter attempts and preset cache hits write `ai_usage` with `prompt_tokens`, `completion_tokens`, `total_tokens`, `estimated_cost_usd`, `latency_ms`, `cache_hit`, `success`.
+- **Preset caching:** Identical `(track, duration_days, skill_level)` requests reuse cached base template JSON from `ai_cache` (TTL: 7 days) before deterministic date scheduling.
+- **Argon2id:** Password auth hashes exclusively with Argon2id (`argon2-cffi`).
 
 ## Timezone Handling
 
-- Default timezone across the backend and database containers is **`Asia/Kolkata`** (IST, UTC+05:30).
-- All absolute timestamps (`created_at`, `updated_at`, `completed_at`, `expires_at`) are stored in PostgreSQL as **`TIMESTAMPTZ` in UTC**.
-- All calendar-day concepts (`goal.start_date`, `task.scheduled_date`, "today") are stored as **`DATE`** and resolved exclusively via Python's `zoneinfo.ZoneInfo(user.timezone)` (falling back to `Asia/Kolkata`).
-- API responses expose ISO-8601 UTC timestamps for instants and `YYYY-MM-DD` strings for calendar dates.
-- "Today" is never derived from the server OS clock directly or trusted from an unvalidated LLM string.
+- Default timezone: **`Asia/Kolkata`** (IST, UTC+05:30).
+- Instants stored as UTC `TIMESTAMPTZ`; calendar dates stored as `DATE` and computed via `zoneinfo.ZoneInfo(user.timezone)`.
