@@ -8,7 +8,9 @@ from sqlalchemy import (
     CheckConstraint,
     Date,
     DateTime,
+    Float,
     ForeignKey,
+    ForeignKeyConstraint,
     Index,
     Integer,
     Numeric,
@@ -16,6 +18,7 @@ from sqlalchemy import (
     Text,
     UniqueConstraint,
     func,
+    text,
 )
 from sqlalchemy.dialects.postgresql import ARRAY, JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
@@ -25,6 +28,18 @@ from app.core.database import Base
 
 class User(Base):
     __tablename__ = "users"
+    __table_args__ = (
+        Index("uq_users_email_normalized", text("lower(email)"), unique=True),
+        CheckConstraint("speech_rate BETWEEN 0.7 AND 1.5", name="ck_users_speech_rate"),
+        ForeignKeyConstraint(
+            ["id", "active_plan_id"],
+            ["plans.user_id", "plans.id"],
+            name="fk_users_owned_active_plan",
+            deferrable=True,
+            initially="DEFERRED",
+            use_alter=True,
+        ),
+    )
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     email: Mapped[str] = mapped_column(Text, unique=True, nullable=False)
@@ -32,6 +47,10 @@ class User(Base):
     avatar_url: Mapped[str | None] = mapped_column(Text, nullable=True)
     password_hash: Mapped[str | None] = mapped_column(Text, nullable=True)
     timezone: Mapped[str] = mapped_column(String(64), nullable=False, default="Asia/Kolkata")
+    active_plan_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), nullable=True)
+    tts_enabled: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default="true")
+    speech_rate: Mapped[float] = mapped_column(Float(precision=53), server_default="1.0")
+    selected_voice_name: Mapped[str | None] = mapped_column(Text, nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now()
     )
@@ -42,7 +61,10 @@ class User(Base):
 
 class OAuthAccount(Base):
     __tablename__ = "oauth_accounts"
-    __table_args__ = (UniqueConstraint("provider", "provider_user_id", name="uq_oauth_provider"),)
+    __table_args__ = (
+        UniqueConstraint("provider", "provider_user_id", name="uq_oauth_provider"),
+        Index("ix_oauth_accounts_user_id", "user_id"),
+    )
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     user_id: Mapped[uuid.UUID] = mapped_column(
@@ -54,6 +76,15 @@ class OAuthAccount(Base):
 
 class SessionRecord(Base):
     __tablename__ = "sessions"
+    __table_args__ = (
+        CheckConstraint(
+            "expires_at >= created_at AND expires_at <= absolute_expires_at "
+            "AND absolute_expires_at > created_at",
+            name="ck_sessions_expiry",
+        ),
+        Index("ix_sessions_user_expiry", "user_id", "expires_at"),
+        Index("ix_sessions_expiry", "expires_at"),
+    )
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     user_id: Mapped[uuid.UUID] = mapped_column(
@@ -61,6 +92,7 @@ class SessionRecord(Base):
     )
     token_hash: Mapped[str] = mapped_column(Text, unique=True, nullable=False)
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    absolute_expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     user_agent: Mapped[str | None] = mapped_column(Text, nullable=True)
     created_at: Mapped[datetime] = mapped_column(
@@ -84,6 +116,7 @@ class DSACatalogTopic(Base):
 class Plan(Base):
     __tablename__ = "plans"
     __table_args__ = (
+        UniqueConstraint("user_id", "id", name="uq_plans_owner_id"),
         CheckConstraint(
             "duration_days >= 7 AND duration_days <= 365",
             name="ck_plan_duration_range",

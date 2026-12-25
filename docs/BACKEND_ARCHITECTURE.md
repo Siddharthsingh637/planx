@@ -13,6 +13,15 @@ The backend is the single source of truth for authentication, data ownership, ca
 - API errors include `error.code`, `error.message`, `error.request_id` and optional validation `error.fields`. Responses carry `X-Request-ID`, which correlates with request logs. Logs record the HTTP method, route template, status, duration and completion without request inputs. Keep Uvicorn's raw access logger disabled in deployed entry points.
 - `CORS_ORIGINS` accepts one exact web origin. The API exposes `X-Request-ID` and `Retry-After` to that origin and adds framing, content-sniffing and referrer protections to responses. `READINESS_TIMEOUT_SECONDS` sets the DB probe deadline.
 
+## Auth and User Settings
+
+- Email signup and login use Argon2id with a six-character minimum. Accounts use case-insensitive email uniqueness. A profile can update its display name and IANA timezone. Login email is read-only.
+- `__Host-planx_session` is an opaque Secure, HttpOnly, SameSite=Lax cookie. The database stores a SHA-256 digest, a sliding 30-minute idle expiry and a seven-day absolute expiry. Rotation revokes the previous token and preserves the original absolute expiry. Logout revokes the active token and clears the cookie.
+- The API validates the configured web origin on writes. Protected writes also require `X-CSRF-Token` from the current `AuthSession`. Signup and login accept JSON. Auth routes share an in-memory limit of 10 requests per minute per IP.
+- Google sign-in uses an authorization code, S256 PKCE, and signed five-minute browser state. It verifies the ID token signature, issuer, audience, expiry, nonce and verified email. Returning users resolve by Google subject. A new subject with a matching account email receives `409 email_conflict`.
+- Local defaults are `http://localhost:3000` for the web origin and `http://localhost:8000/api/v1/auth/google/callback` for the callback. Configure `CORS_ORIGINS`, `OAUTH_GOOGLE_REDIRECT_URI` and both Google credentials for deployment. Set a shared random `SESSION_SECRET` of at least 32 bytes in production or for multiple workers. Single-process development can use an ephemeral secret.
+- Active-plan selection uses the signed-in user's plan scope and a same-owner foreign key. Selection stores the preference. Plan status transitions belong to the roadmap module.
+
 ## Module Structure
 
 Product logic lives under `apps/api/app/modules/<module>/`:

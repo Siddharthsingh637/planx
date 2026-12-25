@@ -23,7 +23,8 @@
 The MVP delivers a complete, reliable web loop with zero paid voice services:
 
 1. **Authentication**
-   - OAuth 2.0 sign-in (starting with Google) and secure server-backed HTTP-only cookie sessions.
+   - Email/password and Google sign-in. Passwords require at least six characters. Login email is read-only. A new Google identity that matches an existing email receives an account conflict.
+   - Secure cookie sessions expire after 30 minutes of inactivity or seven days in total. Users can edit their display name, timezone and voice preferences.
    - Sign-out, session expiration, and user timezone preference (default `Asia/Kolkata`).
 2. **Goal Creation**
    - Create a study/learning goal with title, category (`dsa` or `custom`), target duration or end date, daily study budget (minutes/hours), preferred rest days, and current experience level.

@@ -6,7 +6,7 @@
 - [x] Approve the build order.
 - [x] Foundation and PostgreSQL readiness
 - [ ] Resolve decisions before implementing their dependent modules.
-- [ ] Auth, users and ownership fixtures
+- [x] Auth, users and ownership fixtures
 - [ ] Plans, phases, days, tasks, DSA catalog and progress
 - [ ] OpenRouter adapter, generation and SSE
 - [ ] Draft commit, revisions and regeneration
@@ -15,6 +15,14 @@
 - [ ] Gemini Live token issuance
 - [ ] Generated types, CI and demo seed
 - [ ] Frontend API wiring and responsive verification
+
+## 2026-12-25 — Auth and user settings
+
+- **Built:** Email signup/login with Argon2id, Google authorization code flow with S256 PKCE and verified ID tokens, secure cookie sessions, CSRF, logout, rotation and per-IP auth limits. Added authenticated profile, timezone, voice preference and owner-checked active-plan endpoints.
+- **Decisions:** Use configurable localhost URLs, a six-character password minimum, read-only login emails, a conflict for matching Google emails, a rolling 30-minute idle timeout and a seven-day absolute expiry. Active-plan selection stores the preference. Roadmap lifecycle rules are pending.
+- **Files:** `apps/api/app/modules/{auth,users}/`, `app/core/{config,rate_limit}.py`, `app/models/roadmap.py`, `app/main.py`, Alembic revisions `0002_auth_sessions` and `0003_user_preferences`, `alembic/env.py`, `pyproject.toml`, `uv.lock`, `.env.example`, `tests/{conftest,test_auth,test_google_oauth}.py` and the backend docs. Refreshed Graphify.
+- **Checks:** All 33 API tests passed on isolated PostgreSQL 17.11. Ruff, strict mypy, lock and OpenAPI checks passed. Alembic upgraded, checked ORM parity, downgraded to `0001`, and reapplied both revisions. Mocked Google HTTPS exchanges verified PKCE and signed-token rejection cases. Authlib emits an upstream deprecation warning for its HTTPX transport.
+- **Open:** Live Google callback verification needs configured Google credentials. Frontend wiring remains in the final rollout. PostgreSQL 16 verification is part of CI setup.
 
 ## 2026-12-25 — Backend foundation
 

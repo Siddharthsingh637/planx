@@ -3,7 +3,7 @@ from pathlib import Path
 from typing import Annotated
 from urllib.parse import urlsplit
 
-from pydantic import Field, field_validator
+from pydantic import AnyHttpUrl, Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 API_ROOT = Path(__file__).resolve().parents[2]
@@ -31,6 +31,12 @@ class Settings(BaseSettings):
     cors_origins: Annotated[list[str], Field(min_length=1, max_length=1)] = [
         "http://localhost:3000"
     ]
+    session_secret: SecretStr = SecretStr("")
+    oauth_google_client_id: str = ""
+    oauth_google_client_secret: SecretStr = SecretStr("")
+    oauth_google_redirect_uri: AnyHttpUrl = AnyHttpUrl(
+        "http://localhost:8000/api/v1/auth/google/callback"
+    )
 
     gemini_api_key: str | None = Field(default=None, repr=False)
     gemini_model: str = "gemini-2.5-flash"
@@ -50,6 +56,18 @@ class Settings(BaseSettings):
             ):
                 raise ValueError("CORS_ORIGINS must contain an exact HTTP(S) origin")
         return origins
+
+    @model_validator(mode="after")
+    def validate_auth_settings(self) -> "Settings":
+        secret = self.session_secret.get_secret_value()
+        if (secret or self.environment == "production") and len(secret.encode()) < 32:
+            raise ValueError("SESSION_SECRET must contain at least 32 bytes")
+        if self.environment == "production" and (
+            not self.cors_origins[0].startswith("https://")
+            or (self.oauth_google_redirect_uri.scheme != "https" and self.oauth_google_client_id)
+        ):
+            raise ValueError("Production web and configured Google callback URLs must use HTTPS")
+        return self
 
 
 @lru_cache
