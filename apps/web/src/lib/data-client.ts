@@ -22,7 +22,7 @@ export function adaptUser(user: Schemas["UserProfile"]): UserProfile {
 }
 
 export function adaptVoice(voice: Schemas["VoiceSettings"]): VoiceSettings {
-  return { ttsEnabled: voice.tts_enabled, speechRate: voice.speech_rate, selectedVoiceName: voice.selected_voice_name };
+  return { wakeName: voice.wake_name, ttsEnabled: voice.tts_enabled, speechRate: voice.speech_rate, selectedVoiceName: voice.selected_voice_name };
 }
 
 export function adaptPlan(plan: Schemas["PlanView"], stats?: Schemas["PlanSummary"]): Plan {
@@ -226,7 +226,9 @@ export function adaptMessage(message: Schemas["AssistantMessageView"]): AppSnaps
     id: card.id, title: card.title, summary: card.summary,
     beforeLabel: card.before_label, afterLabel: card.after_label, status: card.status,
   };
-  if (card.kind === "mark_done" && card.task_id) {
+  if (card.kind === "mark_done" && card.today_task_ids?.length) {
+    base.confirmation = { ...labels, kind: card.kind, taskIds: card.today_task_ids };
+  } else if ((card.kind === "mark_done" || card.kind === "rename_task") && card.task_id) {
     base.confirmation = { ...labels, kind: card.kind, taskId: card.task_id };
   } else if (card.kind === "reschedule_task" && card.task_id && card.new_date) {
     base.confirmation = { ...labels, kind: card.kind, taskId: card.task_id, newDate: card.new_date };

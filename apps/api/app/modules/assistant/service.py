@@ -1,5 +1,5 @@
 from datetime import UTC, datetime, timedelta
-from typing import Any
+from typing import Any, Literal
 from uuid import UUID, uuid4
 
 from pydantic import BaseModel, TypeAdapter, ValidationError
@@ -9,7 +9,7 @@ from app.core.config import Settings
 from app.core.errors import APIError
 from app.core.rate_limit import assistant_rate_limiter
 from app.core.scheduler import today_in_timezone
-from app.models import AssistantMessage, User
+from app.models import AssistantMessage, Task, User
 from app.modules.assistant import repository
 from app.modules.assistant.schemas import (
     AdjustArgs,
@@ -23,6 +23,7 @@ from app.modules.assistant.schemas import (
     MarkArgs,
     MoveArgs,
     ProgressArgs,
+    RenameArgs,
     SwitchArgs,
     TodayArgs,
     ToolResult,
@@ -37,6 +38,7 @@ from app.providers.openrouter import OpenRouterProvider
 TOOLS: dict[str, tuple[type[BaseModel], str]] = {
     "get_today_plan": (TodayArgs, "Read the learner's active plan and scheduled tasks."),
     "get_progress": (ProgressArgs, "Read progress for the active or specified roadmap."),
+    "rename_task": (RenameArgs, "Propose renaming one task."),
     "mark_done": (MarkArgs, "Propose marking one task done."),
     "reschedule_task": (MoveArgs, "Propose moving a task to another study day."),
     "explain_topic": (
@@ -195,6 +197,8 @@ async def run_tool(db: AsyncSession, user: User, name: str, raw: Any) -> ToolRes
                 raise roadmap.not_found()
             roadmap.guard_plan(rows.plan)
             common = {"task_id": task.id, "plan_id": pid, "row_version": rows.plan.row_version}
+            if isinstance(data, RenameArgs):
+                return _proposal("rename_task", task.title, task.title, data.title, **common)
             if isinstance(data, MoveArgs):
                 day = next(
                     (item for item in rows.days if item.scheduled_date == data.new_date), None
@@ -224,6 +228,54 @@ def _assistant_message(owner: UUID, text: str, proposal: Confirmation | None) ->
         confirmation_json=proposal.model_dump(mode="json") if proposal else None,
         confirmation_expires_at=datetime.now(UTC) + timedelta(minutes=15) if proposal else None,
     )
+
+
+async def propose_today_completion(
+    db: AsyncSession, user: User, position: int | Literal["both"]
+) -> str | tuple[str, UUID]:
+    enforce_limit(user)
+    if not user.active_plan_id:
+        return "You don't have an active roadmap yet."
+    async with db.begin():
+        plan = await plans.find_plan(db, user.id, user.active_plan_id)
+        if plan is None:
+            raise roadmap.not_found()
+        roadmap.guard_plan(plan)
+        today = today_in_timezone(user.timezone)
+        query = plans.ordered_tasks(plan).where(Task.scheduled_date == today)
+        tasks = (await db.scalars(query)).all()
+        if not tasks:
+            return "You have no tasks scheduled for today."
+        # Positions include completed tasks, exactly as displayed on Today.
+        numbered = list(enumerate(tasks, start=1))
+        count = "one task" if len(tasks) == 1 else f"{len(tasks)} tasks"
+        if position == "both":
+            if len(tasks) != 2:
+                return f"You have {count} today. Please tell me one task number."
+            selected = [(i, task) for i, task in numbered if task.status != "done"]
+            if not selected:
+                return "Both tasks are already complete."
+        else:
+            if not 1 <= position <= len(tasks):
+                return f"You have {count} today. Please check the task number."
+            selected = [numbered[position - 1]]
+            if selected[0][1].status == "done":
+                return f"Task {position}, {selected[0][1].title}, is already complete."
+
+        titles = " and ".join(f"task {i} “{task.title}”" for i, task in selected)
+        proposal = Confirmation(
+            id=uuid4(),
+            kind="mark_done",
+            title="Complete both tasks today" if len(selected) == 2 else "Complete today's task",
+            summary=f"Mark {titles} as complete",
+            before_label=" and ".join(dict.fromkeys(task.status for _, task in selected)),
+            after_label="Done",
+            today_task_ids=[task.id for _, task in selected],
+            plan_id=plan.id,
+            row_version=plan.row_version,
+        )
+        db.add(_assistant_message(user.id, "Review this change before saving.", proposal))
+        return f"{proposal.summary}. Say 'yes, save it' or 'no, cancel'.", proposal.id
 
 
 async def call_tool(db: AsyncSession, user: User, name: str, raw: dict[str, Any]) -> ToolResult:
@@ -342,12 +394,17 @@ async def decide(
         if decision.decision == "confirmed":
             if not row.confirmation_expires_at or row.confirmation_expires_at <= datetime.now(UTC):
                 raise roadmap.conflict("This proposal expired. Ask the assistant again.")
+            plan = None
             if card.plan_id and card.row_version is not None:
                 plan = await plans.find_plan(db, user.id, card.plan_id, lock=True)
                 if plan is None:
                     raise roadmap.not_found()
                 roadmap.guard_plan(plan, card.row_version)
-            if card.kind != "create_plan_draft":
+            if card.kind == "mark_done" and card.today_task_ids:
+                if plan is None:
+                    raise roadmap.not_found()
+                await roadmap.complete_today_tasks(db, user, plan, card.today_task_ids)
+            elif card.kind != "create_plan_draft":
                 async with AsyncSession(
                     bind=await db.connection(),
                     expire_on_commit=False,
@@ -355,6 +412,8 @@ async def decide(
                 ) as mutation:
                     if card.kind == "mark_done" and card.task_id:
                         await roadmap.set_task_status(mutation, user.id, card.task_id, "done")
+                    elif card.kind == "rename_task" and card.task_id:
+                        await roadmap.rename_task(mutation, user.id, card.task_id, card.after_label)
                     elif card.kind == "reschedule_task" and card.task_id and card.new_date:
                         await roadmap.reschedule_task(
                             mutation, user.id, card.task_id, card.new_date

@@ -10,6 +10,7 @@ ToolName = Literal[
     "get_today_plan",
     "get_progress",
     "mark_done",
+    "rename_task",
     "reschedule_task",
     "explain_topic",
     "switch_plan",
@@ -32,6 +33,10 @@ class ProgressArgs(ToolArgs):
 
 class MarkArgs(ToolArgs):
     task_id: UUID
+
+
+class RenameArgs(MarkArgs):
+    title: str = Field(min_length=3, max_length=140)
 
 
 class MoveArgs(MarkArgs):
@@ -65,13 +70,21 @@ class AssistantTurn(ToolArgs):
 
 class Confirmation(BaseModel):
     id: UUID
-    kind: Literal["mark_done", "reschedule_task", "switch_plan", "adjust_plan", "create_plan_draft"]
+    kind: Literal[
+        "mark_done",
+        "rename_task",
+        "reschedule_task",
+        "switch_plan",
+        "adjust_plan",
+        "create_plan_draft",
+    ]
     title: str
     summary: str
     before_label: str
     after_label: str
     status: Literal["pending", "confirmed", "dismissed"] = "pending"
     task_id: UUID | None = None
+    today_task_ids: list[UUID] | None = Field(default=None, min_length=1, max_length=2)
     plan_id: UUID | None = None
     row_version: int | None = None
     new_date: date | None = None

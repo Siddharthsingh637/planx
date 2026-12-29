@@ -28,6 +28,7 @@ export interface UserProfile {
 }
 
 export interface VoiceSettings {
+  wakeName: string | null;
   ttsEnabled: boolean;
   speechRate: number;
   selectedVoiceName: string | null;
@@ -170,6 +171,16 @@ export type VoiceConfirmationAction =
   | {
       id: string;
       kind: "mark_done";
+      title: string;
+      summary: string;
+      beforeLabel: string;
+      afterLabel: string;
+      taskIds: string[];
+      status: "pending" | "confirmed" | "dismissed";
+    }
+  | {
+      id: string;
+      kind: "mark_done" | "rename_task";
       title: string;
       summary: string;
       beforeLabel: string;

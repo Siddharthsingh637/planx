@@ -50,11 +50,12 @@ Plans are **no longer weekly planners**. A PlanX plan is a structured, multi-pha
    - **Today:** Editorial date header, active day badge (`DAY X OF N`), animated task checklist with reorder/reschedule, SVG progress ring, and quick voice shortcut.
    - **My Plans:** Responsive card grid showing track tag, progress bar, remaining days, status pill, and empty state CTA.
    - **Progress:** Streak counter, completion rate, logged hours, topic coverage breakdown, and planned-vs-actual timeline chart.
-5. **Directly Invokable Voice Agent**
-   - Single-action triggers: top-bar **"Talk to PlanX"** button, global `V` key (outside inputs) or `Cmd/Ctrl + Shift + Space`, and Command Palette. Opening can start a short Gemini Live session when enabled. Text remains available when voice is unavailable.
-   - Never implies always-on listening. Explicit `idle`, `listening`, `thinking`, and `speaking` orb states, live transcript, prominent Stop/Mute control, and seamless text fallback.
-   - Scoped typed tools: `get_today_plan`, `get_progress`, `mark_done`, `reschedule_task`, `explain_topic`, `switch_plan`, `create_plan_from_prompt`, and `adjust_plan` (`extend`, `shorten`, `make_harder`, `add_topic`).
-   - **Human-in-the-Loop Safety:** Mutations never execute silently — they render an interactive **Confirmation Card** requiring explicit user confirmation. Voice-triggered plan creation opens a pre-filled Planner Studio draft.
+5. **Named voice assistant and separate Chat**
+   - The floating button, top bar, command palette and voice shortcuts open setup and listening controls. Each learner chooses a name of 2–32 English letters and spaces, up to three words. Browser microphone access is opt-in.
+   - While the authenticated workspace is open, browser speech recognition waits for the name or “Hey” followed by the name. One question can follow immediately or within nine seconds. Closing the panel keeps listening enabled. Turning off the microphone stops recognition and speech.
+   - Settings offers six Gemini presets with audible previews. After the wake name, Gemini can greet the learner and ask FastAPI for roadmap data or a proposed change. The panel displays the answer if Gemini audio is unavailable. A pending edit accepts a spoken save or cancellation for twenty seconds after the prompt. Afterward, the learner can use the wake name or the panel buttons.
+   - Spoken answers cover the signed-in learner’s profile, active roadmap, today, tomorrow, overdue tasks and progress. Chat has its own history, typed tools and confirmation cards for edits.
+   - Voice can propose completing, renaming or moving a task by title. Learners can also say “complete the second task” using the saved order on Today. Completed tasks keep their numbers. “Complete both tasks” works when exactly two tasks are scheduled today. The panel previews the affected tasks and asks for one confirmation.
 6. **Backend, Chunking & Security**
    - Email/password and Google sign-in. Passwords require at least six characters. Login email is read-only. A new Google identity that matches an existing email receives an account conflict.
    - Secure cookie sessions expire after 30 minutes of inactivity or seven days in total. Users can edit their display name, timezone and voice preferences.
@@ -78,7 +79,7 @@ Plans are **no longer weekly planners**. A PlanX plan is a structured, multi-pha
 
 ## Non-Goals
 
-- Always-on microphone listening in the browser.
+- Wake detection after the browser closes or suspends the workspace.
 - Scraping or redistributing third-party copyrighted sheets.
 - Built-in online judge or code execution sandbox.
 - Social feeds, multiplayer study rooms, or public leaderboards.

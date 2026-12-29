@@ -34,6 +34,8 @@ async def update_voice_settings(
             user.tts_enabled = patch.tts_enabled
         if patch.speech_rate is not None:
             user.speech_rate = patch.speech_rate
+        if "wake_name" in patch.model_fields_set:
+            user.wake_name = patch.wake_name
         if "selected_voice_name" in patch.model_fields_set:
             user.selected_voice_name = patch.selected_voice_name
         return VoiceSettings.model_validate(user)

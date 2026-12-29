@@ -432,24 +432,47 @@ def _sync_completion(rows: repo.RoadmapRows) -> None:
         rows.plan.status = "active"
 
 
+def _apply_status(db: AsyncSession, task: Task, status: TaskStatus) -> None:
+    db.add(
+        TaskEvent(
+            user_id=task.user_id,
+            plan_id=task.plan_id,
+            task_id=task.id,
+            event_type="done" if status == "done" else "status_changed",
+            from_status=task.status,
+            to_status=status,
+        )
+    )
+    task.status = status
+    task.completed_at = _now() if status == "done" else None
+
+
+async def complete_today_tasks(
+    db: AsyncSession, user: User, plan: Plan, task_ids: list[UUID]
+) -> None:
+    """Apply a reviewed selection in the caller's locked roadmap transaction."""
+    if plan.user_id != user.id or plan.id != user.active_plan_id:
+        raise conflict("Your active roadmap changed. Ask again.")
+    rows = await repo.load_roadmap(db, plan)
+    today = today_in_timezone(user.timezone)
+    selected = [t for t in rows.tasks if t.id in task_ids]
+    if len(selected) != len(task_ids) or any(
+        t.scheduled_date != today or t.status == "done" for t in selected
+    ):
+        raise conflict("Today's tasks changed. Ask again.")
+    for task in selected:
+        _apply_status(db, task, "done")
+    _sync_completion(rows)
+    touch(plan)
+
+
 async def set_task_status(
     db: AsyncSession, owner: UUID, task_id: UUID, status: TaskStatus
 ) -> TaskView:
     async with db.begin():
         rows, task = await _task_rows(db, owner, task_id)
         if task.status != status:
-            db.add(
-                TaskEvent(
-                    user_id=owner,
-                    plan_id=task.plan_id,
-                    task_id=task.id,
-                    event_type="done" if status == "done" else "status_changed",
-                    from_status=task.status,
-                    to_status=status,
-                )
-            )
-            task.status = status
-            task.completed_at = _now() if status == "done" else None
+            _apply_status(db, task, status)
             _sync_completion(rows)
             touch(rows.plan)
         return TaskView.model_validate(task)
@@ -740,3 +763,11 @@ async def adjust_content(
         await db.flush()
         await add_revision(db, await repo.load_roadmap(db, rows.plan), value or action, note)
         return detail(await repo.load_roadmap(db, rows.plan))
+
+
+async def rename_task(db: AsyncSession, owner: UUID, task_id: UUID, title: str) -> TaskView:
+    async with db.begin():
+        rows, task = await _task_rows(db, owner, task_id)
+        task.title = title
+        touch(rows.plan)
+        return TaskView.model_validate(task)

@@ -9,6 +9,7 @@ import {
   Compass,
   FolderKanban,
   LogOut,
+  MessageCircle,
   Mic,
   Moon,
   PanelLeftClose,
@@ -40,7 +41,7 @@ const SIDEBAR_ITEMS: NavItem[] = [
   { href: "/dashboard", label: "Today", shortLabel: "Today", icon: CalendarDays },
   { href: "/plans", label: "My Plans", shortLabel: "Plans", icon: FolderKanban, matchPrefix: "/plans" },
   { href: "/studio", label: "Planner Studio", shortLabel: "Studio", icon: Sparkles },
-  { href: "/assistant", label: "Voice Agent", shortLabel: "Voice", icon: Mic },
+  { href: "/assistant", label: "Chat", shortLabel: "Chat", icon: MessageCircle },
   { href: "/progress", label: "Progress", shortLabel: "Progress", icon: BarChart3 },
   { href: "/settings", label: "Settings", shortLabel: "Settings", icon: Settings },
 ];
@@ -49,7 +50,7 @@ const MOBILE_ITEMS: NavItem[] = [
   { href: "/dashboard", label: "Today", shortLabel: "Today", icon: CalendarDays },
   { href: "/plans", label: "My Plans", shortLabel: "Plans", icon: FolderKanban, matchPrefix: "/plans" },
   { href: "/studio", label: "Planner Studio", shortLabel: "Studio", icon: Sparkles },
-  { href: "/assistant", label: "Voice Agent", shortLabel: "Voice", icon: Mic },
+  { href: "/assistant", label: "Chat", shortLabel: "Chat", icon: MessageCircle },
   { href: "/progress", label: "Progress", shortLabel: "Stats", icon: BarChart3 },
 ];
 
@@ -66,11 +67,9 @@ function isTypingTarget(target: EventTarget | null): boolean {
 
 export function AppShell({
   children,
-  showFloatingAssistant = true,
   fullBleed = false,
 }: {
   children: ReactNode;
-  showFloatingAssistant?: boolean;
   fullBleed?: boolean;
 }) {
   const pathname = usePathname();
@@ -110,7 +109,7 @@ export function AppShell({
       }
       if ((e.metaKey || e.ctrlKey) && e.shiftKey && e.code === "Space") {
         e.preventDefault();
-        openVoiceAgent(true);
+        openVoiceAgent();
         return;
       }
       if (
@@ -121,7 +120,7 @@ export function AppShell({
         !isTypingTarget(e.target)
       ) {
         e.preventDefault();
-        openVoiceAgent(true);
+        openVoiceAgent();
       }
     };
     window.addEventListener("keydown", onKeyDown);
@@ -418,10 +417,10 @@ export function AppShell({
               <span>K</span>
             </button>
 
-            {/* Global Talk to PlanX trigger pill */}
+            {/* Global Voice assistant trigger pill */}
             <MagneticButton
-              onClick={() => openVoiceAgent(true)}
-              aria-label="Talk to PlanX voice agent (Shortcut V)"
+              onClick={() => openVoiceAgent()}
+              aria-label="Open voice assistant (Shortcut V)"
               className="h-9 rounded-full bg-[var(--fg-primary)] px-3.5 text-[11px] text-[var(--bg-primary)]"
             >
               <span
@@ -429,7 +428,7 @@ export function AppShell({
                 className="h-1.5 w-1.5 rounded-full bg-[var(--accent-blue)]"
               />
               <Mic className="h-3.5 w-3.5" aria-hidden="true" />
-              <span className="hidden sm:inline">Talk to PlanX</span>
+              <span className="hidden sm:inline">Voice assistant</span>
             </MagneticButton>
 
             {/* Theme toggle */}
@@ -481,7 +480,7 @@ export function AppShell({
       </nav>
 
       <CommandPalette />
-      {showFloatingAssistant ? <FloatingAssistant /> : null}
+      <FloatingAssistant />
     </div>
   );
 }

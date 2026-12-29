@@ -50,6 +50,7 @@ class User(Base):
     active_plan_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), nullable=True)
     tts_enabled: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default="true")
     speech_rate: Mapped[float] = mapped_column(Float(precision=53), server_default="1.0")
+    wake_name: Mapped[str | None] = mapped_column(String(32), nullable=True)
     selected_voice_name: Mapped[str | None] = mapped_column(Text, nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now()

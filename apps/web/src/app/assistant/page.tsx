@@ -5,14 +5,11 @@ import { AssistantConsole } from "@/components/assistant/assistant-console";
 
 export default function AssistantPage() {
   return (
-    <AppShell showFloatingAssistant={false}>
-      <div className="mx-auto flex h-[calc(100vh-11rem)] max-w-[980px] flex-col px-[var(--nav-edge)] md:h-[calc(100vh-9.5rem)]">
+    <AppShell>
+      <div className="mx-auto flex h-[calc(100vh-15rem)] max-w-[980px] flex-col px-[var(--nav-edge)] md:h-[calc(100vh-12rem)]">
         <header className="mb-5">
-          <p className="font-mono text-[11px] uppercase tracking-[0.1em] text-[var(--fg-muted)]">
-            [ TEXT &amp; VOICE · MOCK MODE ]
-          </p>
           <h1 className="mt-2 font-sans text-[clamp(34px,5vw,60px)] font-bold uppercase leading-[0.9] tracking-[-0.04em]">
-            Assistant
+            Chat
           </h1>
         </header>
 

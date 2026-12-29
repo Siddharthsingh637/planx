@@ -1,4 +1,4 @@
-import type { StudioDraftInput, VoiceState } from "@planx/types";
+import type { StudioDraftInput } from "@planx/types";
 import { create } from "zustand";
 
 export type ThemeMode = "light" | "dark";
@@ -12,8 +12,6 @@ interface UIState {
   sidebarCollapsed: boolean;
   commandPaletteOpen: boolean;
   assistantOpen: boolean;
-  voiceAutoListen: boolean;
-  voiceState: VoiceState;
   studioPrefill: Partial<StudioDraftInput> | null;
   hydrate: () => void;
   setTheme: (theme: ThemeMode) => void;
@@ -24,10 +22,7 @@ interface UIState {
   toggleCommandPalette: () => void;
   resetWorkspaceUI: () => void;
   setAssistantOpen: (open: boolean) => void;
-  openVoiceAgent: (autoListen?: boolean) => void;
-  clearVoiceAutoListen: () => void;
-  toggleAssistant: () => void;
-  setVoiceState: (state: VoiceState) => void;
+  openVoiceAgent: () => void;
   setStudioPrefill: (draft: Partial<StudioDraftInput> | null) => void;
 }
 
@@ -37,8 +32,6 @@ export const useUIStore = create<UIState>((set) => ({
   sidebarCollapsed: false,
   commandPaletteOpen: false,
   assistantOpen: false,
-  voiceAutoListen: false,
-  voiceState: "idle",
   studioPrefill: null,
   hydrate: () => {
     let savedTheme: ThemeMode = "light";
@@ -101,28 +94,10 @@ export const useUIStore = create<UIState>((set) => ({
     set((state) => ({ commandPaletteOpen: !state.commandPaletteOpen })),
   resetWorkspaceUI: () => set({
     assistantOpen: false,
-    voiceAutoListen: false,
     commandPaletteOpen: false,
-    voiceState: "idle",
     studioPrefill: null,
   }),
-  setAssistantOpen: (open) =>
-    set((state) => ({
-      assistantOpen: open,
-      voiceAutoListen: open ? state.voiceAutoListen : false,
-    })),
-  openVoiceAgent: (autoListen = true) =>
-    set({
-      commandPaletteOpen: false,
-      assistantOpen: true,
-      voiceAutoListen: autoListen,
-    }),
-  clearVoiceAutoListen: () => set({ voiceAutoListen: false }),
-  toggleAssistant: () =>
-    set((state) => ({
-      assistantOpen: !state.assistantOpen,
-      voiceAutoListen: !state.assistantOpen,
-    })),
-  setVoiceState: (voiceState) => set({ voiceState }),
+  setAssistantOpen: (open) => set({ assistantOpen: open }),
+  openVoiceAgent: () => set({ commandPaletteOpen: false, assistantOpen: true }),
   setStudioPrefill: (studioPrefill) => set({ studioPrefill }),
 }));

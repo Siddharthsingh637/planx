@@ -7,6 +7,7 @@ import {
   CalendarDays,
   Compass,
   FolderKanban,
+  MessageCircle,
   Mic,
   Moon,
   Search,
@@ -62,10 +63,10 @@ export function CommandPalette() {
       {
         id: "act-voice",
         group: "ACTIONS",
-        label: "Talk to PlanX",
+        label: "Voice assistant",
         meta: "VOICE · V",
         icon: Mic,
-        onSelect: closeAndRun(() => openVoiceAgent(true)),
+        onSelect: closeAndRun(() => openVoiceAgent()),
       },
       {
         id: "act-studio",
@@ -90,7 +91,7 @@ export function CommandPalette() {
       { id: "nav-plans", group: "NAVIGATE", label: "My Plans", meta: "/plans", icon: FolderKanban, onSelect: closeAndRun(() => router.push("/plans")) },
       { id: "nav-roadmap", group: "NAVIGATE", label: "Active Roadmap", meta: "/plan", icon: Compass, onSelect: closeAndRun(() => router.push("/plan")) },
       { id: "nav-studio", group: "NAVIGATE", label: "Planner Studio", meta: "/studio", icon: Sparkles, onSelect: closeAndRun(() => router.push("/studio")) },
-      { id: "nav-voice", group: "NAVIGATE", label: "Voice Agent Console", meta: "/assistant", icon: Mic, onSelect: closeAndRun(() => router.push("/assistant")) },
+      { id: "nav-chat", group: "NAVIGATE", label: "Chat", meta: "/assistant", icon: MessageCircle, onSelect: closeAndRun(() => router.push("/assistant")) },
       { id: "nav-progress", group: "NAVIGATE", label: "Progress & Analytics", meta: "/progress", icon: BarChart3, onSelect: closeAndRun(() => router.push("/progress")) },
       { id: "nav-settings", group: "NAVIGATE", label: "Settings", meta: "/settings", icon: Settings, onSelect: closeAndRun(() => router.push("/settings")) },
     ];
@@ -170,7 +171,7 @@ export function CommandPalette() {
               >
                 <Dialog.Title className="sr-only">PlanX Command Palette</Dialog.Title>
                 <Dialog.Description className="sr-only">
-                  Jump to routes, switch roadmaps, launch Planner Studio, or invoke Talk to PlanX.
+                  Jump to routes, switch roadmaps, launch Planner Studio, or open the voice assistant.
                 </Dialog.Description>
 
                 <div className="flex items-center gap-3 border-b border-[var(--border-subtle)] px-4 py-3.5">

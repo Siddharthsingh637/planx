@@ -157,7 +157,7 @@ export function useUpdateProfile() {
 export function useUpdateVoiceSettings() {
   return useApiMutation((patch: Partial<VoiceSettings>, user) =>
     apiWrite<Schemas["VoiceSettingsResponse"]>("/users/me/voice-settings", "PATCH", user.csrf_token, {
-      tts_enabled: patch.ttsEnabled, speech_rate: patch.speechRate, selected_voice_name: patch.selectedVoiceName,
+      wake_name: patch.wakeName, tts_enabled: patch.ttsEnabled, speech_rate: patch.speechRate, selected_voice_name: patch.selectedVoiceName,
     }),
   (session, _, response) => ({ ...session, voice_settings: response.voice_settings }));
 }

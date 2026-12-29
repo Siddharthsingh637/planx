@@ -2,7 +2,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from uuid import UUID
 
-from sqlalchemy import func, select
+from sqlalchemy import Select, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import Phase, Plan, PlanDay, PlanDraft, PlanRevision, Task
@@ -53,6 +53,13 @@ async def plan_task_counts(
     return {plan_id: (total, done) for plan_id, total, done in rows}
 
 
+def ordered_tasks(plan: Plan, *, include_deleted: bool = False) -> Select[Task]:
+    query = select(Task).where(Task.user_id == plan.user_id, Task.plan_id == plan.id)
+    if not include_deleted:
+        query = query.where(Task.deleted_at.is_(None))
+    return query.order_by(Task.day_number, Task.order_in_day, Task.id)
+
+
 async def load_roadmap(
     db: AsyncSession, plan: Plan, *, include_deleted: bool = False
 ) -> RoadmapRows:
@@ -71,10 +78,7 @@ async def load_roadmap(
             .order_by(PlanDay.day_number)
         )
     ).all()
-    query = select(Task).where(Task.user_id == owner, Task.plan_id == pid)
-    if not include_deleted:
-        query = query.where(Task.deleted_at.is_(None))
-    tasks = (await db.scalars(query.order_by(Task.day_number, Task.order_in_day, Task.id))).all()
+    tasks = (await db.scalars(ordered_tasks(plan, include_deleted=include_deleted))).all()
     revisions = (
         await db.scalars(
             select(PlanRevision)

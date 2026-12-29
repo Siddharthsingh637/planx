@@ -3,7 +3,7 @@
 import { Button, Card, Input, Label } from "@planx/ui";
 import * as Switch from "@radix-ui/react-switch";
 import { Check } from "lucide-react";
-import { type FormEvent, useEffect, useState } from "react";
+import { type FormEvent, useEffect, useRef, useState } from "react";
 import { AppShell } from "@/components/app-shell";
 import { DashboardSkeleton, ErrorState } from "@/components/state-views";
 import {
@@ -11,7 +11,8 @@ import {
   useUpdateProfile,
   useUpdateVoiceSettings,
 } from "@/hooks/use-planx-data";
-import { useSignOut } from "@/hooks/use-session";
+import { GeminiSession, voices, type GeminiVoice } from "@/lib/gemini-voice";
+import { useSession, useSignOut } from "@/hooks/use-session";
 import { useRouter } from "next/navigation";
 import { useUIStore } from "@/stores/ui-store";
 
@@ -25,6 +26,34 @@ const TIMEZONES = [
 ];
 
 export default function SettingsPage() {
+  const { data: session } = useSession();
+  const player = useRef<GeminiSession | null>(null);
+  const [previewing, setPreviewing] = useState<GeminiVoice | null>(null);
+  const [previewError, setPreviewError] = useState("");
+  useEffect(() => () => {
+    const current = player.current;
+    player.current = null;
+    current?.close();
+  }, [session?.user.id]);
+
+  async function preview(voice: GeminiVoice) {
+    player.current?.close();
+    player.current = null;
+    setPreviewError("");
+    if (!session || previewing === voice) { setPreviewing(null); return; }
+    const current = new GeminiSession(session.csrf_token, voice);
+    player.current = current;
+    setPreviewing(voice);
+    try {
+      await current.speak({ question: "Please play the sample greeting." });
+    } catch (error) {
+      if (player.current === current) setPreviewError(error instanceof Error ? error.message : "Preview unavailable.");
+    } finally {
+      current.close();
+      if (player.current === current) { player.current = null; setPreviewing(null); }
+    }
+  }
+
   const { data, isLoading, isError, refetch } = useAppSnapshot();
   const updateProfile = useUpdateProfile();
   const updateVoice = useUpdateVoiceSettings();
@@ -166,7 +195,7 @@ export default function SettingsPage() {
             <Card className="p-6">
               <h2 className="text-lg font-semibold">Voice assistant</h2>
               <p className="mt-1 text-sm text-[var(--fg-secondary)]">
-                Spoken text replies use your browser voice. Live voice starts when you open the microphone.
+                Use the floating voice button to name your assistant or manage listening.
               </p>
 
               <div className="mt-5 space-y-5">
@@ -174,7 +203,7 @@ export default function SettingsPage() {
                   <div>
                     <Label htmlFor="tts-switch">Spoken replies (TTS)</Label>
                     <p className="mt-0.5 text-xs text-[var(--fg-muted)]">
-                      Read assistant responses aloud automatically.
+                      Speak answers to voice questions aloud.
                     </p>
                   </div>
                   <Switch.Root
@@ -189,26 +218,25 @@ export default function SettingsPage() {
                   </Switch.Root>
                 </div>
 
-                <div>
-                  <div className="flex items-center justify-between">
-                    <Label htmlFor="speech-rate">Speech rate</Label>
-                    <span className="font-mono text-xs tabular-nums">
-                      {data.voiceSettings.speechRate.toFixed(1)}x
-                    </span>
+                <fieldset>
+                  <legend className="font-medium">Gemini voice</legend>
+                  <div className="mt-2 divide-y divide-[var(--border-subtle)]">
+                    {(Object.keys(voices) as GeminiVoice[]).map(voice => (
+                      <div key={voice} className="flex items-center justify-between gap-3 py-2">
+                        <label className="flex flex-1 items-center gap-3 py-2">
+                          <input type="radio" name="gemini-voice" value={voice}
+                            checked={(Object.hasOwn(voices, data.voiceSettings.selectedVoiceName ?? "") ? data.voiceSettings.selectedVoiceName : "Aoede") === voice}
+                            disabled={updateVoice.isPending}
+                            onChange={() => updateVoice.mutate({ selectedVoiceName: voice })} />
+                          <span>{voice} <span className="text-xs text-[var(--fg-muted)]">{voices[voice]}</span></span>
+                        </label>
+                        <Button variant="secondary" aria-label={previewing === voice ? "Stop preview" : "Preview " + voice}
+                          onClick={() => void preview(voice)}>{previewing === voice ? "Stop" : "Preview"}</Button>
+                      </div>
+                    ))}
                   </div>
-                  <input
-                    id="speech-rate"
-                    type="range"
-                    min="0.7"
-                    max="1.4"
-                    step="0.1"
-                    value={data.voiceSettings.speechRate}
-                    onChange={(e) =>
-                      updateVoice.mutate({ speechRate: Number(e.target.value) })
-                    }
-                    className="mt-2 w-full accent-[var(--accent-blue)]"
-                  />
-                </div>
+                  {previewError && <p role="alert" className="mt-2 text-sm">{previewError}</p>}
+                </fieldset>
               </div>
             </Card>
 

@@ -113,7 +113,24 @@ The assistant surfaces a clear state indicator using **color + icon + uppercase 
 | `thinking` | `--accent-purple` (`#BC35FF`) subtle sweeping ring/progress indicator; spinner or ellipsis icon | `THINKING` | Static `--accent-purple` border + `THINKING` label |
 | `speaking` | `--accent-magenta` (`#FF00FF`) / `--accent-blue` dual-tone waveform bars (3–5 bars) | `SPEAKING` | Static filled bars at distinct heights + `SPEAKING` label |
 
-Always include a text input fallback and an accessible `Stop` / `Cancel` button during `listening` and `speaking` states.
+The floating button shows Setup required before naming and the chosen name while waiting. Show microphone status and a turn-off control in the panel. Link to the separate Chat composer for text input.
+
+Use the saved assistant name in spoken command examples. Open the panel for a proposed edit, show each affected task and offer Confirm & Save or Dismiss. Show Awaiting confirmation while listening for a spoken decision.
+
+## N-Day Roadmap & Dashboard Shell Patterns
+
+- **Persistent Shell:** Collapsible left sidebar (`240px` expanded, `72px` collapsed/tablet icon rail), bottom tab bar on mobile (`390px`), and fixed top bar with plan switcher, `Asia/Kolkata` date, global **"Voice assistant"** pill, `⌘K` command palette trigger, and theme toggle.
+- **Bracketed Mono Micro-Labels:** Section eyebrows, status tags, and counters use `Geist Mono` uppercase with `[ ... ]` brackets (`[ DAY 23 OF 100 ]`, `[ PHASE 02 · GRAPHS ]`, `[ ASIA/KOLKATA ]`).
+- **Floating Glass Pills & Hairlines:** Top bar pills and overlays use `--scene-nav` with `backdrop-filter: blur(16px)` and `1px` `--border-subtle` hairlines. Avoid nested box shadows.
+- **Phase Journey Bar:** Horizontal proportional bar spanning all $N$ days ($7 \le N \le 365$) with distinct phase widths, completion fill, and a high-contrast `CURRENT DAY` marker.
+- **N-Day Calendar Heatmap:** Crisp `6px` / `4px` rounded square tiles encoding:
+  - `done`: `--accent-blue` (`#1878FF` / `#4092FF`)
+  - `partial`: `--accent-purple` (`#BC35FF` / `#C95EFF`)
+  - `missed`: `--accent-orange` (`#FF4200` / `#FF5E26`)
+  - `rest`: hairline dashed tile (`--border-subtle`)
+  - `upcoming`: `--bg-elevated` with `--border-subtle`
+- **Confirmation Cards (Chat):** Rendered inline with `--accent-yellow` (black text) or `--accent-purple` header badge, structured before/after diff, and explicit `CONFIRM & SAVE` / `DISMISS` mono buttons.
+- **GPU-Only Motion Rule:** Animate `transform` and `opacity` (plus SVG `stroke-dashoffset` / `pathLength`) exclusively. Honor `prefers-reduced-motion: reduce` everywhere.
 
 ## Accessibility Baseline
 

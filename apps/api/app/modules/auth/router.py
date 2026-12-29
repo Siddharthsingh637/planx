@@ -155,7 +155,12 @@ async def google_callback(
         response = RedirectResponse(f"{settings.cors_origins[0]}{path}", status_code=302)
         _set_session_cookie(response, signed_in)
     except APIError as exc:
-        response = await handle_api_error(request, exc)
+        if "text/html" in request.headers.get("accept", "").lower():
+            response = RedirectResponse(
+                f"{settings.cors_origins[0]}/login?google_error={exc.code}", status_code=302
+            )
+        else:
+            response = await handle_api_error(request, exc)
 
     response.delete_cookie(GOOGLE_STATE_COOKIE, secure=True, httponly=True, samesite="lax")
     return response

@@ -299,6 +299,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/voice/question": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Question */
+        post: operations["question_api_v1_voice_question_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/voice/briefing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Quick Answers */
+        post: operations["quick_answers_api_v1_voice_briefing_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/plans/preview-outline": {
         parameters: {
             query?: never;
@@ -752,7 +786,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "mark_done" | "reschedule_task" | "switch_plan" | "adjust_plan" | "create_plan_draft";
+            kind: "mark_done" | "rename_task" | "reschedule_task" | "switch_plan" | "adjust_plan" | "create_plan_draft";
             /** Title */
             title: string;
             /** Summary */
@@ -769,6 +803,8 @@ export interface components {
             status: "pending" | "confirmed" | "dismissed";
             /** Task Id */
             task_id?: string | null;
+            /** Today Task Ids */
+            today_task_ids?: string[] | null;
             /** Plan Id */
             plan_id?: string | null;
             /** Row Version */
@@ -1431,6 +1467,13 @@ export interface components {
              */
             timeline_points: components["schemas"]["TimelinePoint"][];
         };
+        /** QuickAnswer */
+        QuickAnswer: {
+            /** Phrases */
+            phrases: string[];
+            /** Answer */
+            answer: string;
+        };
         /** ReadyResponse */
         ReadyResponse: {
             /**
@@ -1743,12 +1786,36 @@ export interface components {
             /** Context */
             ctx?: Record<string, never>;
         };
+        /** VoiceAnswer */
+        VoiceAnswer: {
+            /** Answer */
+            answer: string;
+            /** Confirmation Id */
+            confirmation_id?: string | null;
+        };
+        /** VoiceBriefing */
+        VoiceBriefing: {
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /** Answers */
+            answers: components["schemas"]["QuickAnswer"][];
+        };
+        /** VoiceQuestion */
+        VoiceQuestion: {
+            /** Question */
+            question: string;
+        };
         /** VoiceSettings */
         VoiceSettings: {
             /** Tts Enabled */
             tts_enabled: boolean;
             /** Speech Rate */
             speech_rate: number;
+            /** Wake Name */
+            wake_name: string | null;
             /** Selected Voice Name */
             selected_voice_name: string | null;
         };
@@ -1760,6 +1827,8 @@ export interface components {
             speech_rate?: number | null;
             /** Selected Voice Name */
             selected_voice_name?: string | null;
+            /** Wake Name */
+            wake_name?: string | null;
         };
         /** VoiceSettingsResponse */
         VoiceSettingsResponse: {
@@ -1767,6 +1836,11 @@ export interface components {
         };
         /** VoiceTokenResponse */
         VoiceTokenResponse: {
+            /**
+             * Voice
+             * @enum {string}
+             */
+            voice: "Aoede" | "Kore" | "Leda" | "Zephyr" | "Sulafat" | "Autonoe";
             /** Token */
             token: string;
             /** Model */
@@ -2780,7 +2854,9 @@ export interface operations {
     };
     token_voice_token_post: {
         parameters: {
-            query?: never;
+            query?: {
+                preview?: ("Aoede" | "Kore" | "Leda" | "Zephyr" | "Sulafat" | "Autonoe") | null;
+            };
             header?: {
                 "x-csrf-token"?: string | null;
             };
@@ -2796,6 +2872,180 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["VoiceTokenResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    question_api_v1_voice_question_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-csrf-token"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VoiceQuestion"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VoiceAnswer"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    quick_answers_api_v1_voice_briefing_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-csrf-token"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VoiceBriefing"];
                 };
             };
             /** @description Unauthorized */
@@ -3614,7 +3864,7 @@ export interface operations {
                 "x-csrf-token"?: string | null;
             };
             path: {
-                name: "get_today_plan" | "get_progress" | "mark_done" | "reschedule_task" | "explain_topic" | "switch_plan" | "create_plan_from_prompt" | "adjust_plan";
+                name: "get_today_plan" | "get_progress" | "mark_done" | "rename_task" | "reschedule_task" | "explain_topic" | "switch_plan" | "create_plan_from_prompt" | "adjust_plan";
             };
             cookie?: never;
         };

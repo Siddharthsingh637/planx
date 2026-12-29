@@ -1,5 +1,65 @@
 # PlanX — Progress Log
 
+## 2026-12-28 — Spoken roadmap confirmations
+
+- The assistant accepts a final spoken save or cancellation for the pending proposal. The hands-free reply window starts after playback and lasts twenty seconds. Later replies can include the wake name. Button and voice decisions share the authenticated mutation and duplicate-submit guard.
+- Task prompts and acknowledgements use Gemini audio. Provider failure displays the result and error in the panel. Live sessions wait for audio after a tool-only turn.
+- Verified spoken save, dismissal, ambiguous wording, duplicate results, timeout and rejected proposals in Chromium at desktop and mobile widths using simulated speech. The isolated PostgreSQL suite passed all 58 tests.
+
+## 2026-12-28 — Gemini Live voice selection
+
+- Added six saved voice presets and microphone-free previews. The named assistant streams native audio and requests authenticated roadmap answers and change proposals. Gemini session grants constrain the voice, tools, expiry and number of uses.
+- Verified native Kore preview audio and an Aoede roadmap tool exchange against the configured Gemini service using synthetic data. All 58 API tests passed. Desktop and mobile Chromium tests covered voice selection, preview, greeting, task confirmation and quota fallback with simulated speech. Physical microphone recognition and voice preference still depend on the user's device and listening experience.
+
+## 2026-12-28 — Voice completion by task number
+
+- The voice panel uses the saved name in command examples and opens automatically for edit review. Completion commands bypass cached daily answers.
+- Added numbered completion in the saved Today order and a single confirmation for both tasks on a two-task day. Spoken briefings preserve the original numbers when skipping completed tasks. Confirmations check the active roadmap, version, ownership and local day before saving.
+- All 57 API tests passed on isolated PostgreSQL. Ruff, mypy, web lint, TypeScript and the web smoke test passed. Simulated Chromium speech at 390px and 1440px verified wake name changes, ignoring other names, cached answers, command routing, confirmation and dismissal. Physical microphone recognition remains device-dependent.
+
+## 2026-12-27 — Voice task changes
+
+- Added voice proposals for completing, rescheduling and renaming tasks in the active roadmap. Ambiguous task names request clarification. Changes require confirmation in the voice panel and use the existing ownership and roadmap version checks.
+- Verified the API suite and tested all three actions against temporary PostgreSQL. Chromium verified voice confirmation controls with simulated speech at desktop and mobile widths.
+
+## 2026-12-27 — Friendly voice and date questions
+
+- Added a voice system prompt for intent selection and friendly, factual spoken replies. Voice accepts ISO dates and English month names, using the learner timezone year when omitted. Specific dates query owned pending tasks.
+- Added automatic preference for common female English voices installed on the device and a voice selector in Settings. Voice playback uses the browser speech engine without a paid API. Date parsing and a dated task were verified against PostgreSQL. Physical voice quality depends on the device.
+
+## 2026-12-27 — Faster voice replies
+
+- Prepared account-scoped answers from one plan/task query. Enabled a one-minute in-memory browser cache with invalidation on workspace changes, wake-prefix refresh and a local date check. Preloaded installed voices and shortened the wait before resuming recognition.
+- Bounded voice classification and request waits. Temporary API failures allow another voice question. API tests passed (40), including ownership and CSRF. Web lint, typecheck, smoke test, Ruff and mypy passed. Simulated Chromium speech tests covered wake filtering, cached speech, fallback and recovery on desktop and mobile. Physical audio latency remains device-dependent.
+
+## 2026-12-27 — Named voice assistant and separate Chat
+
+- Applied migration 0011 for per-account wake names. Added opt-in browser wake recognition, one-question activation, microphone controls and browser speech output. Chat retains conversation history and confirmed actions.
+- Added a read-only question endpoint with authenticated profile and roadmap lookups. AI can select a validated intent. The server supplies all answer text.
+- All 40 API tests passed on isolated PostgreSQL. Chromium verified setup, wake filtering, microphone denial and shutdown, and chat at 390px and 1440px using simulated speech and account data. Real microphone and browser recognition service behavior still need device testing.
+
+## 2026-12-27 — Studio generation and provider throttling
+
+- Reproduced OpenRouter HTTP 429 on the configured free GLM model. Switched the local planner to `nvidia/nemotron-3.5-super-vl:free`, disabled optional reasoning for its structured responses and clarified the required number of days per phase.
+- Repeated provider throttling now produces a specific stream error. Rejected 429 requests release their token reservations. Verified retry and quota handling in the 39-test API suite. Ruff and mypy passed.
+- A live OpenRouter request through the Studio API generated both phases, persisted a seven-day draft on isolated UTF-8 PostgreSQL and emitted the complete event.
+
+## 2026-12-27 — Prisma Postgres startup fix
+
+- Diagnosed the API startup failure from the local environment file. Prisma's raw `postgres://` URL and `sslmode=require` parameter were incompatible with this app's SQLAlchemy asyncpg driver. Corrected only the URL scheme and SSL query parameter in the ignored `apps/api/.env` file.
+- Connected to the configured Prisma Postgres 17.2 instance, applied all existing Alembic migrations through `0010`, and verified API startup and `/ready` returned 200. Increased the local and example readiness timeout to 10 seconds after a 3-second check timed out on the hosted connection.
+
+## 2026-12-25 — Direct PostgreSQL setup
+
+- Removed the local Docker Compose file and its environment placeholders. Documented the direct Prisma Postgres TCP URL format and asyncpg SSL setting in the API environment example and backend guide.
+- GitHub Actions retains its isolated PostgreSQL service for integration tests. Live Prisma Postgres connectivity awaits user credentials.
+
+## 2026-12-25 — Homepage chunks and Google sign-in
+
+- Confirmed the live homepage referenced a missing development chunk. Removed the unconditional deletion of the development output on startup and restarted the compiler. The homepage and its JavaScript both returned HTTP 200.
+- Both auth forms now show Google sign-in and explain provider unavailability. Browser callback failures return to login. Added service-specific environment examples and Google setup instructions.
+- Verified the homepage and both forms in Chromium at 1440px and 390px, including unavailable and simulated enabled provider states. All 39 API tests passed on isolated PostgreSQL, including simultaneous Google/password signup and email collisions in both registration orders. Web build, typecheck, lint and smoke tests passed. A second dev launch on the occupied port preserved the running chunk. Live Google consent requires credentials. The local development database still needs startup and migration after Docker Desktop resumes from its manual pause.
+
 ## Real Backend Module Checklist
 
 - [x] Analyze the current implementation and write the backend plan.

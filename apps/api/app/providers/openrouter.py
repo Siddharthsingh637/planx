@@ -20,6 +20,7 @@ ENDPOINTS = {
     "plan_regeneration": "/api/v1/plans/{plan_id}/regenerate-remaining",
     "draft_refinement": "/api/v1/plans/refine-draft",
     "assistant": "/api/v1/assistant/message",
+    "voice_question": "/api/v1/voice/question",
 }
 
 
@@ -144,6 +145,9 @@ class OpenRouterProvider:
             "provider": {"require_parameters": True},
         }
         if schema is not None:
+            if self.model == "nvidia/nemotron-3.5-super-vl:free":
+                # Reserve the phase token budget for structured content.
+                body["reasoning"] = {"enabled": False}
             body["response_format"] = {
                 "type": "json_schema",
                 "json_schema": {
@@ -159,12 +163,15 @@ class OpenRouterProvider:
         if input_bound > 28_000 or not 0 < max_tokens <= 8_000:
             raise APIError(422, "ai_input_too_large", "This request exceeds the AI request budget.")
 
-        async with httpx.AsyncClient(timeout=httpx.Timeout(90, connect=10)) as client:
+        voice = feature == "voice_question"
+        timeout = httpx.Timeout(3) if voice else httpx.Timeout(90, connect=10)
+        async with httpx.AsyncClient(timeout=timeout) as client:
             for attempt in range(2):
                 reservation = await self._reserve(feature, input_bound + max_tokens)
                 started = perf_counter()
                 completion: Completion | None = None
                 delay = 0.0
+                rate_limited = False
                 try:
                     response = await client.post(
                         f"{self.settings.openrouter_base_url.rstrip('/')}/chat/completions",
@@ -183,7 +190,9 @@ class OpenRouterProvider:
                     return completion.choices[0].message
                 except httpx.RequestError:
                     delay = 0.5
-                except (httpx.HTTPStatusError, ValidationError, ValueError):
+                except httpx.HTTPStatusError as exc:
+                    rate_limited = exc.response.status_code == 429
+                except (ValidationError, ValueError):
                     pass
                 finally:
                     async with self.db.begin():
@@ -195,6 +204,9 @@ class OpenRouterProvider:
                         if row is not None:
                             row.latency_ms = int((perf_counter() - started) * 1000)
                             row.success = completion is not None
+                            if rate_limited:
+                                # Rejected requests never started inference.
+                                row.total_tokens = 0
                             if completion is not None and completion.usage is not None:
                                 usage = completion.usage
                                 row.prompt_tokens = usage.prompt_tokens
@@ -202,7 +214,13 @@ class OpenRouterProvider:
                                 row.total_tokens = usage.total_tokens
                                 row.estimated_cost_usd = usage.cost
                                 row.model = (completion.model or self.model)[:96]
-                if not delay or attempt:
+                if rate_limited and attempt:
+                    raise APIError(
+                        429,
+                        "ai_provider_rate_limited",
+                        "OpenRouter is rate-limiting this model. Try again later.",
+                    )
+                if voice or not delay or attempt:
                     break
                 await asyncio.sleep(delay)
         raise APIError(

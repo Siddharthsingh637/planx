@@ -252,13 +252,14 @@ async def test_user_settings_and_plan_ownership(
 
 class FakeGoogle:
     email = "learner@example.com"
+    subject = "test-google-subject"
 
     async def authorization_url(self, attempt: GoogleAttempt) -> str:
         return f"https://accounts.google.com/test?state={attempt.state}"
 
     async def exchange(self, code: str, attempt: GoogleAttempt) -> GoogleIdentity:
         assert code == "fake-code"
-        return GoogleIdentity(sub="test-google-subject", email=self.email, email_verified=True)
+        return GoogleIdentity(sub=self.subject, email=self.email, email_verified=True)
 
 
 async def test_google_state_email_conflict_and_subject_login(
@@ -304,6 +305,72 @@ async def test_google_state_email_conflict_and_subject_login(
         returning_user = (await fresh_client.get(f"{AUTH}/me")).json()["user"]
         assert returning_user["id"] == me["user"]["id"]
         assert returning_user["email"] == me["user"]["email"]
+
+
+async def test_google_and_password_signup_cannot_share_email(
+    auth_app: FastAPI, auth_client: AsyncClient
+) -> None:
+    provider = FakeGoogle()
+    auth_app.state.google_provider = provider
+
+    async def callback() -> Response:
+        start = await auth_client.get(f"{AUTH}/google/start")
+        state = parse_qs(urlsplit(start.headers["location"]).query)["state"][0]
+        return await auth_client.get(
+            f"{AUTH}/google/callback?state={state}&code=fake-code", headers={"Accept": "text/html"}
+        )
+
+    assert (await callback()).headers["location"] == f"{WEB_ORIGIN}/dashboard"
+    auth_client.cookies.clear()
+    duplicate = await auth_client.post(
+        f"{AUTH}/signup",
+        json={
+            "email": "LEARNER@example.com",
+            "display_name": "Other Learner",
+            "password": "ab12!z",
+        },
+    )
+    assert duplicate.status_code == 409
+    assert SESSION_COOKIE not in auth_client.cookies
+
+    # A different Google identity also cannot claim an existing email.
+    await signup(auth_client, "second@example.com")
+    auth_client.cookies.clear()
+    provider.email = "SECOND@example.com"
+    provider.subject = "another-subject"
+    conflict = await callback()
+    assert conflict.headers["location"] == f"{WEB_ORIGIN}/login?google_error=email_conflict"
+    assert SESSION_COOKIE not in auth_client.cookies
+    assert GOOGLE_STATE_COOKIE not in auth_client.cookies
+
+
+async def test_concurrent_google_and_password_signup(
+    auth_app: FastAPI, auth_client: AsyncClient, test_database: AsyncEngine
+) -> None:
+    auth_app.state.google_provider = FakeGoogle()
+    start = await auth_client.get(f"{AUTH}/google/start")
+    state = parse_qs(urlsplit(start.headers["location"]).query)["state"][0]
+    async with AsyncClient(
+        transport=ASGITransport(app=auth_app), base_url=API_ORIGIN, headers={"Origin": WEB_ORIGIN}
+    ) as password_client:
+        google, password = await asyncio.gather(
+            auth_client.get(f"{AUTH}/google/callback?state={state}&code=fake-code"),
+            password_client.post(
+                f"{AUTH}/signup",
+                json={
+                    "email": "LEARNER@example.com",
+                    "display_name": "PlanX Learner",
+                    "password": "ab12!z",
+                },
+            ),
+        )
+        assert (google.status_code, password.status_code) in {(302, 409), (409, 201)}
+        assert (SESSION_COOKIE in auth_client.cookies) != (
+            SESSION_COOKIE in password_client.cookies
+        )
+    async with async_sessionmaker(test_database)() as db:
+        emails = (await db.scalars(select(User.email))).all()
+        assert emails == ["learner@example.com"]
 
 
 async def test_auth_rate_limit_and_unconfigured_google() -> None:

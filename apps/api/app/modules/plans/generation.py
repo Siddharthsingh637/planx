@@ -106,7 +106,8 @@ async def _phase(
     return await generate_json(
         provider,
         "Write original study content for a sequenced roadmap phase. Supply 1 or 2 concise tasks "
-        "per day, with no assumed dates. Day offsets start at zero and must be contiguous.",
+        f"per day, with no assumed dates. Set phase_index to {index}. Return exactly {count} "
+        f"days in order with day_offset values 0 through {count - 1}, each exactly once.",
         {
             "track": inputs.track,
             "custom_track": inputs.custom_track_name,

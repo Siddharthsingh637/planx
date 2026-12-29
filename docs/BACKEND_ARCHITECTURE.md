@@ -12,9 +12,9 @@ The web app uses FastAPI sessions and PostgreSQL for accounts, roadmaps, tasks, 
 
 ### Local setup
 
-Copy `.env.example` to `.env`, start PostgreSQL with `docker compose up -d postgres`, and apply the migrations with `cd apps/api && uv run alembic upgrade head`. Run `pnpm dev` from the repository root. The web app defaults to `http://localhost:3000` and the API to `http://localhost:8000`. Browser deployments can set `NEXT_PUBLIC_API_URL` through the web environment.
+Copy `apps/api/.env.example` to `apps/api/.env` and `apps/web/.env.example` to `apps/web/.env.local`. Set `DATABASE_URL` to a direct PostgreSQL TCP connection, then apply the schema with `cd apps/api && uv run alembic upgrade head`. Run `pnpm dev` from the repository root. The web app defaults to `http://localhost:3000` and the API to `http://localhost:8000`. Browser deployments can set `NEXT_PUBLIC_API_URL` through the web environment. For Prisma Postgres, copy the direct URL from the Connect dialog, replace `postgres://` with `postgresql+asyncpg://`, and replace `sslmode=require` with `ssl=require` for asyncpg. Use that URL for both the API and Alembic. A `prisma+postgres://` Accelerate URL cannot be used by this PostgreSQL driver.
 
-Configure `OPENROUTER_API_KEY`, `OPENROUTER_MODEL_PLANNER` and `OPENROUTER_MODEL_ASSISTANT` to enable the AI planner and text assistant. Configure `GEMINI_API_KEY` and `GEMINI_LIVE_MODEL` for Gemini Live. Configure the Google OAuth credentials and the registered callback to enable Google sign-in. Manual Studio, email authentication, tasks and progress work with PostgreSQL alone.
+Configure `OPENROUTER_API_KEY`, `OPENROUTER_MODEL_PLANNER` and `OPENROUTER_MODEL_ASSISTANT` to enable the AI planner and text assistant. Configure `GEMINI_API_KEY` and `GEMINI_LIVE_MODEL` for Gemini Live. Create a Google OAuth client of type Web application, register the exact callback URL below, and set `OAUTH_GOOGLE_CLIENT_ID` and `OAUTH_GOOGLE_CLIENT_SECRET` in the API environment. Restart the API to enable the Google buttons on login and signup. Manual Studio, email authentication, tasks and progress work with PostgreSQL alone.
 
 ## API Foundation
 
@@ -28,7 +28,7 @@ Configure `OPENROUTER_API_KEY`, `OPENROUTER_MODEL_PLANNER` and `OPENROUTER_MODEL
 - Email signup and login use Argon2id with a six-character minimum. Accounts use case-insensitive email uniqueness. A profile can update its display name and IANA timezone. Login email is read-only.
 - `__Host-planx_session` is an opaque Secure, HttpOnly, SameSite=Lax cookie. The database stores a SHA-256 digest, a sliding 30-minute idle expiry and a seven-day absolute expiry. Rotation revokes the previous token and preserves the original absolute expiry. Logout revokes the active token and clears the cookie.
 - The API validates the configured web origin on writes. Protected writes also require `X-CSRF-Token` from the current `AuthSession`. Signup and login accept JSON. Sign-in routes share an in-memory limit of 10 requests per minute per IP. Session and provider reads have a separate 120-per-minute bucket.
-- Google sign-in uses an authorization code, S256 PKCE, and signed five-minute browser state. It verifies the ID token signature, issuer, audience, expiry, nonce and verified email. Returning users resolve by Google subject. A new subject with a matching account email receives `409 email_conflict`.
+- Google sign-in uses an authorization code, S256 PKCE, and signed five-minute browser state. It verifies the ID token signature, issuer, audience, expiry, nonce and verified email. Returning users resolve by Google subject. A new subject with a matching account email receives `409 email_conflict` for JSON clients. Browser callback failures return to the login form with a fixed error code. Password signup also rejects an address already used by Google, case-insensitively.
 - Local defaults are `http://localhost:3000` for the web origin and `http://localhost:8000/api/v1/auth/google/callback` for the callback. Configure `CORS_ORIGINS`, `OAUTH_GOOGLE_REDIRECT_URI` and both Google credentials for deployment. Set a shared random `SESSION_SECRET` of at least 32 bytes in production or for multiple workers. Single-process development can use an ephemeral secret.
 - Active-plan selection uses the signed-in user's plan scope and a same-owner foreign key. Selection stores the preference. Plan status transitions belong to the roadmap module.
 
@@ -44,7 +44,7 @@ Every route and action in `apps/web` maps directly to backend endpoints and tabl
 | **My Plans (`/plans`)** | Plan cards filtered by `all`/`active`/`paused`/`archived`, progress %, remaining days, set active | `GET /api/v1/plans`, `POST /api/v1/plans/{plan_id}/activate` | `plans`, `tasks`, `users` |
 | **Roadmap (`/plans/[id]`, `/plan`)** | Phase Journey Bar, N-day heatmap (`done`/`partial`/`missed`/`upcoming`/`rest`), Day Detail Drawer, notes, lifecycle (`Pause`, `Extend`, `Shorten`, `Regenerate Remaining`, `Duplicate`, `Archive`), revision log | `GET /api/v1/plans/{plan_id}`, `PATCH /api/v1/plans/{plan_id}/status`, `POST /api/v1/plans/{plan_id}/adjust`, `POST /api/v1/plans/{plan_id}/regenerate-remaining`, `POST /api/v1/plans/{plan_id}/duplicate`, `PATCH /api/v1/plans/{plan_id}/days/{day_number}/notes` | `plans`, `phases`, `plan_days`, `tasks`, `plan_revisions` |
 | **Planner Studio (`/studio`)** | 7-step flow: track/custom track, $N$ days (`7..365`), weekday/weekend split, rest days, weak topics, prompt, SSE streaming chunks, **pre-save NL refine & customizer**, Save & Activate | `POST /api/v1/plans/preview-outline`, `POST /api/v1/plans/generate/stream`, `POST /api/v1/plans/refine-draft`, `POST /api/v1/plans` | `plans`, `phases`, `plan_days`, `tasks`, `plan_revisions`, `ai_cache`, `ai_usage` |
-| **Voice Agent (`/assistant` + Modal)** | Transcript, `spokenSummary`, `richDetails`, `toolEvents`, **Confirmation Cards** (`Confirm & Save` / `Dismiss`), Studio draft handoff, clear chat | `GET /api/v1/assistant/messages`, `POST /api/v1/assistant/message`, `POST /api/v1/assistant/confirmations/{message_id}`, `DELETE /api/v1/assistant/messages` | `assistant_messages`, `plans`, `tasks`, `plan_revisions`, `ai_usage`, `ai_cache` |
+| **Chat (`/assistant`)** | Transcript, `spokenSummary`, `richDetails`, `toolEvents`, **Confirmation Cards** (`Confirm & Save` / `Dismiss`), Studio draft handoff, clear chat | `GET /api/v1/assistant/messages`, `POST /api/v1/assistant/message`, `POST /api/v1/assistant/confirmations/{message_id}`, `DELETE /api/v1/assistant/messages` | `assistant_messages`, `plans`, `tasks`, `plan_revisions`, `ai_usage`, `ai_cache` |
 | **Progress (`/progress`)** | Streak, completion %, logged hours, overdue count, Planned vs. Actual cumulative chart, topic coverage breakdown | `GET /api/v1/progress` | `plans`, `plan_days`, `tasks` |
 | **Settings (`/settings`)** | Display name, read-only email, timezone (`Asia/Kolkata`), TTS toggle, speech rate, voice selection | `PATCH /api/v1/users/me`, `PATCH /api/v1/users/me/voice-settings` | `users` |
 | **Status (`/status`)** | Backend health check | `GET /health` | — |
@@ -60,7 +60,7 @@ Product logic lives under `apps/api/app/modules/<module>/`:
 | `plans` | N-day roadmap CRUD, SSE sequential chunked generation with OpenRouter, Pydantic schema validation + 1 repair retry, pre-save NL draft refinement, lifecycle actions (`pause`, `resume`, `extend`, `shorten`, `regenerate_remaining`, `duplicate`, `archive`), `plan_revisions` versioning, preset template caching. |
 | `tasks` | Today checklist & overdue queries, drag-and-drop `order_in_day` persistence, status transitions (`pending`, `done`, `skipped`), single-task rescheduling (syncing `day_number` & `phase_id`), day notes persistence. |
 | `progress` | Deterministic server-side computation of streaks, completion percentages, logged vs. planned minutes, cumulative `timeline_points[]`, and `topic_coverage[]`. |
-| `assistant` | Conversational text/voice turns, prompt-injection `<user_goal_input>` delimiters, typed user-scoped tool registry (`get_today_plan`, `get_progress`, `explain_topic`, `switch_plan`, `mark_done`, `reschedule_task`, `create_plan_from_prompt`, `adjust_plan`), and 2-phase HITL confirmation commit endpoint. |
+| `assistant` | Conversational text turns, prompt-injection `<user_goal_input>` delimiters, typed user-scoped tool registry (`get_today_plan`, `get_progress`, `explain_topic`, `switch_plan`, `mark_done`, `reschedule_task`, `create_plan_from_prompt`, `adjust_plan`), and 2-phase HITL confirmation commit endpoint. |
 | `dsa_catalog` | PlanX's own curated original catalog of DSA topics, subtopics, difficulty levels, prerequisites, and estimated minutes. Zero scraped or copyrighted content. |
 
 Shared infrastructure lives in:
@@ -121,6 +121,7 @@ users
   active_plan_id          UUID NULL  -- FK (id, active_plan_id) -> plans(user_id, id)
   tts_enabled             BOOLEAN NOT NULL DEFAULT TRUE
   speech_rate             DOUBLE PRECISION NOT NULL DEFAULT 1.0
+  wake_name               VARCHAR(32) NULL
   selected_voice_name     TEXT NULL
   created_at              TIMESTAMPTZ NOT NULL
   updated_at              TIMESTAMPTZ NOT NULL
@@ -300,7 +301,7 @@ All protected endpoints resolve `current_user` from the `HttpOnly` session cooki
 | `GET /api/v1/auth/me` | — | `AuthSession` | Refreshes idle expiry and returns CSRF token |
 | `POST /api/v1/auth/session/rotate` | — | `AuthSession` | Replaces and revokes the session token |
 | `PATCH /api/v1/users/me` | `{ display_name?, timezone? }` | `{ user }` | Validates `ZoneInfo(timezone)` before saving |
-| `PATCH /api/v1/users/me/voice-settings` | `{ tts_enabled?, speech_rate?, selected_voice_name? }` | `{ voice_settings }` | Validates `speech_rate` in `0.7..1.5` |
+| `PATCH /api/v1/users/me/voice-settings` | `{ tts_enabled?, speech_rate?, wake_name?, selected_voice_name? }` | `{ voice_settings }` | Validates `speech_rate` in `0.7..1.5` |
 | `PUT /api/v1/users/me/active-plan` | `{ plan_id: UUID }` | `{ active_plan_id }` | Verifies ownership (`plan.user_id == current_user.id`) |
 
 ### 2. Planner Studio (Generation, Pre-Save Customizer & Commit)
@@ -335,7 +336,14 @@ All protected endpoints resolve `current_user` from the `HttpOnly` session cooki
 | `POST /api/v1/tasks/reorder` | `{ plan_id: UUID, scheduled_date: date, ordered_task_ids: UUID[] }` | `{ tasks: Task[] }` | Persists drag-and-drop `order_in_day` (`1..K`) from Today checklist |
 | `GET /api/v1/progress` | `?plan_id=UUID` | `ProgressResponse` | Returns KPI totals, `topic_coverage[]`, and `timeline_points[]` for Planned vs. Actual SVG chart |
 
-### 5. Voice Agent & Human-in-the-Loop Confirmations
+### 5. Named voice assistant and chat confirmations
+
+Revision `0011_voice_wake_name` stores an optional account name for voice activation. The browser remembers listening opt-in per account and owns microphone permissions. Web Speech recognition may process audio online. When voice is enabled, `POST /api/v1/voice/briefing` prepares common answers from the authenticated account. The browser reuses them for up to 60 seconds, invalidates them on workspace edits and checks the local date before playback. Hearing the wake name can warm the cache. Questions with ISO or English month dates query the signed-in learner’s active roadmap for that date. The voice intent classifier uses a friendly system prompt and answers use verified task data. Unmatched final questions go to `POST /api/v1/voice/question`, where optional AI classification uses a single attempt with a three-second HTTP timeout. The server checks the session, CSRF and rate limit. It resolves common phrases directly and can use OpenRouter for a validated choice among permitted lookups. The server formats the reply from the signed-in user's profile and owned active roadmap. Gemini streams assistant speech in the selected preset. Voice questions never enter chat history. Voice task changes create a confirmation proposal through the shared assistant tools. The voice panel confirms or dismisses it through the existing confirmation endpoint. Completion, rescheduling and renaming enforce ownership and roadmap version checks. Proposal records appear in chat history. The floating assistant sends the recognized wake question over a direct Gemini Live WebSocket and streams native audio with captions. The browser posts to the authenticated, CSRF-protected `/voice/token` route for a single-use grant. FastAPI binds the model, selected voice, instructions and roadmap tool to the grant. A tool request resolves the original spoken question against `/api/v1/voice/question`; repeated calls within a turn reuse its result. The browser opens the panel when the server returns a confirmation ID. If Live is unavailable the assistant displays the answer in the panel. Spoken decisions are matched to the current proposal and sent through the same confirmation mutation as the panel buttons. Gemini voices the outcome returned by PlanX. Setup and playback errors are visible in the panel.
+
+Settings stores a Gemini preset in the existing selected_voice_name column. Existing device voice values use Aoede for Gemini. A preview grant selects a preset without saving it or requesting a microphone. Previews have a separate allowance of twelve grants per account per hour and a thirty-second maximum. Conversations allow five grants per hour, a three-minute maximum per grant and close after thirty idle seconds. Hosting provider quotas apply independently.
+
+Voice edit commands bypass cached answers. For numbered completion, the server selects the active roadmap’s non-deleted tasks for the learner’s local day in dashboard order. The numbering includes completed tasks. “Both” requires exactly two tasks on that day. A single mark_done confirmation stores one or two unfinished IDs in `today_task_ids`. Confirming rechecks the owned plan version, active selection, local day and task states, then records each completion event and updates the plan once in the same transaction.
+
 
 | Method & Path | Request Body / Params | Response | Notes |
 | --- | --- | --- | --- |

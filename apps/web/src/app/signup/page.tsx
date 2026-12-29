@@ -1,18 +1,17 @@
 "use client";
 
-import { Button, Input, Label, Separator } from "@planx/ui";
+import { Button, Input, Label } from "@planx/ui";
 import { ArrowRight, Loader2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useState } from "react";
 import { AuthShell } from "@/components/auth/auth-shell";
-import { useGoogleSignIn, useSignIn } from "@/hooks/use-session";
-import { apiUrl } from "@/lib/api";
+import { useSignIn } from "@/hooks/use-session";
+import { GoogleSignIn } from "@/components/auth/google-sign-in";
 
 export default function SignupPage() {
   const router = useRouter();
   const signIn = useSignIn();
-  const google = useGoogleSignIn();
 
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -53,26 +52,7 @@ export default function SignupPage() {
       title="Create your account"
       subtitle="Set up your first goal and generate a structured day-wise plan in under a minute."
     >
-      {google.data?.google ? (
-        <>
-          <Button
-            variant="secondary"
-            size="lg"
-            className="w-full justify-center"
-            onClick={() => window.location.assign(apiUrl("/api/v1/auth/google/start?intent=signup"))}
-            disabled={submitting}
-          >
-            Continue with Google
-          </Button>
-          <div className="my-6 flex items-center gap-3">
-            <Separator className="flex-1" />
-            <span className="font-mono text-[10px] uppercase tracking-[0.1em] text-[var(--fg-muted)]">
-              Or email
-            </span>
-            <Separator className="flex-1" />
-          </div>
-        </>
-      ) : null}
+      <GoogleSignIn intent="signup" disabled={submitting} />
 
       {signIn.error ? (
         <p role="alert" className="mb-4 text-sm text-[var(--accent-orange)]">{signIn.error.message}</p>

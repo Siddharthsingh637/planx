@@ -215,11 +215,11 @@ export default function DashboardPage() {
 
                   <div className="flex flex-wrap items-center gap-2.5">
                     <MagneticButton
-                      onClick={() => openVoiceAgent(true)}
+                      onClick={() => openVoiceAgent()}
                       className="h-11 bg-[var(--fg-primary)] px-5 text-[var(--bg-primary)]"
                     >
                       <Mic className="h-3.5 w-3.5" aria-hidden="true" />
-                      Talk to PlanX
+                      Voice assistant
                     </MagneticButton>
                     <Link href="/studio">
                       <MagneticButton className="h-11 border border-[var(--border-strong)] bg-transparent px-4 text-[var(--fg-primary)]">

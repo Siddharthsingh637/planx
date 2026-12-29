@@ -35,6 +35,7 @@ class VoiceSettings(BaseModel):
 
     tts_enabled: bool
     speech_rate: float
+    wake_name: str | None
     selected_voice_name: str | None
 
 
@@ -63,6 +64,18 @@ class VoiceSettingsPatch(BaseModel):
     tts_enabled: bool | None = None
     speech_rate: SpeechRate | None = None
     selected_voice_name: VoiceName | None = None
+    wake_name: (
+        Annotated[
+            str,
+            StringConstraints(
+                strip_whitespace=True,
+                min_length=2,
+                max_length=32,
+                pattern=r"^[a-zA-Z]+( [a-zA-Z]+){0,2}$",
+            ),
+        ]
+        | None
+    ) = None
 
     @field_validator("tts_enabled", "speech_rate")
     @classmethod
